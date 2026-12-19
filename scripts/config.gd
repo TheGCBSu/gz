@@ -300,6 +300,7 @@ static func blocks() -> Dictionary:
 			"name": str(b.get("name", id)),
 			"cost": int(b.get("cost", 10)),
 			"scrap": int(b.get("scrap", 0)),
+			"short": str(b.get("short", "")),
 			"hp": float(b.get("hp", 50.0)),
 			"passable": bool(b.get("passable", false)),
 			"solid": bool(b.get("solid", false)),

@@ -28,6 +28,9 @@ const Icons = preload("res://scripts/icons.gd")
 const CoreSystemScript = preload("res://scripts/core_system.gd")
 const ShopScript = preload("res://scripts/shop_panel.gd")
 const DebugOverlayScript = preload("res://scripts/debug_overlay.gd")
+const HintsScript = preload("res://scripts/hints.gd")
+const AlmanacScript = preload("res://scripts/almanac.gd")
+const MoneyPilesScript = preload("res://scripts/money_piles.gd")
 const ModToolsScript = preload("res://scripts/mod_tools.gd")
 const ModEditorScript = preload("res://scripts/mod_editor.gd")
 const FogScript = preload("res://scripts/fog.gd")
@@ -43,6 +46,7 @@ const BOSS_TINT := Color(0.34, 0.38, 0.56)
 
 var _gun_icon_name := ""
 var phase := Phase.DAY
+var day_time_left := -1.0       # seconds until night starts by itself; -1 = untimed (day 1, sandbox)
 var day := 1
 var money := 0
 var scrap := 0                  # second material: blocks and upgrades cost money and scrap
@@ -98,6 +102,10 @@ var pause_button: Button
 var pause_dim: ColorRect
 var debug_overlay: Node2D
 var mod_tools: PanelContainer
+var piles: Node2D
+var hints: Control
+var _hint_t := 1.0
+var almanac_view: Control
 var mod_editor: ColorRect
 var fog: CanvasLayer
 var rain: CanvasLayer
@@ -142,6 +150,9 @@ func _build_world() -> void:
 
 	grid = GridScript.new()
 	add_child(grid)
+	piles = MoneyPilesScript.new()
+	piles.main = self
+	add_child(piles)
 	_make_world()
 
 	horde = HordeScript.new()
@@ -249,6 +260,8 @@ func _build_ui() -> void:
 	toast.add_theme_color_override("font_outline_color", Color.BLACK)
 	toast.add_theme_constant_override("outline_size", 8)
 	root.add_child(toast)
+	hints = HintsScript.new()
+	root.add_child(hints)
 	_place(toast, 0.5, 0.0, 0.5, 0.0, -300, 130, 300, 174)
 
 	day_label = Label.new()
@@ -346,6 +359,9 @@ func _build_ui() -> void:
 	player.ammo_changed.connect(_refresh_hud)
 	player.health_changed.connect(_refresh_hud)
 	player.died.connect(_on_player_died)
+	horde.zombie_sighted.connect(func(kind: String):
+		var info: Dictionary = Config.data("almanac.json").get("kinds", {}).get(kind, {})
+		_show_toast("New in the almanac: %s" % str(info.get("name", kind))))
 	horde.zombie_killed.connect(_on_zombie_killed)
 	horde.cleared.connect(_on_horde_cleared)
 	controls.world_pressed.connect(_on_world_pressed)
@@ -512,6 +528,12 @@ func _build_pause_panel(root: Control) -> void:
 		audio.set_enabled(not audio.enabled)
 		snd.text = "Sound: on" if audio.enabled else "Sound: off")
 	box.add_child(snd)
+	var alm := Button.new()
+	alm.text = "Zombie almanac"
+	alm.custom_minimum_size = Vector2(0, 60)
+	alm.focus_mode = Control.FOCUS_NONE
+	alm.pressed.connect(_open_almanac)
+	box.add_child(alm)
 	var lay := Button.new()
 	lay.text = "Customize layout"
 	lay.custom_minimum_size = Vector2(0, 60)
@@ -541,6 +563,15 @@ func _on_layout_closed() -> void:
 	pause_dim.show()
 
 
+func _open_almanac() -> void:
+	SessionScript.almanac_flush()
+	almanac_view = AlmanacScript.new()
+	almanac_view.closed.connect(func():
+		almanac_view.queue_free()
+		almanac_view = null)
+	hud.get_parent().add_child(almanac_view)
+
+
 func _open_pause() -> void:
 	pause_dim.show()
 	get_tree().paused = true
@@ -552,6 +583,7 @@ func _close_pause() -> void:
 
 
 func go_to_menu() -> void:
+	SessionScript.almanac_flush()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
@@ -582,6 +614,7 @@ func _refresh_hud() -> void:
 		scrap_label.text = str(scrap)
 	if day_label != null:
 		day_label.text = ("Night %d" if phase == Phase.NIGHT else "Day %d") % day
+		_refresh_day_label()
 	if health_bar != null:
 		health_bar.max_value = player.max_health
 		health_bar.value = player.health
@@ -608,6 +641,77 @@ func _refresh_hud() -> void:
 		shop.refresh()
 
 
+## Seconds of daylight for this day, or -1 for an untimed one (sandbox and the first days).
+func _day_length() -> float:
+	if sandbox or day <= int(Config.scaling("day.untimed_days", 1)):
+		return -1.0
+	return float(Config.scaling("day.seconds", 60))
+
+
+## The clock stops while any menu is open, so upgrading never costs building time.
+func _day_clock_running() -> bool:
+	if phase != Phase.DAY or day_time_left < 0.0:
+		return false
+	if shop != null and shop.visible:
+		return false
+	if hotbar.popup_layer != null and hotbar.popup_layer.visible:
+		return false
+	if hud_layout != null and hud_layout.active:
+		return false
+	if pause_dim.visible or death_dim.visible:
+		return false
+	return true
+
+
+func _tick_day(delta: float) -> void:
+	if not _day_clock_running():
+		return
+	day_time_left -= delta
+	if day_time_left <= 0.0:
+		day_time_left = -1.0
+		_show_toast("Night falls")           # no core placed yet is the player's choice: zombies go for the player instead
+		_start_night()
+		return
+	_refresh_day_label()
+
+
+func _refresh_day_label() -> void:
+	if day_label == null:
+		return
+	if phase == Phase.DAY and day_time_left >= 0.0:
+		var secs := ceili(day_time_left)
+		day_label.text = "Day %d   %d:%02d" % [day, secs / 60, secs % 60]
+		var late := day_time_left <= 10.0
+		day_label.modulate = Color(1.0, 0.45, 0.4) if late else Color.WHITE
+		day_label.scale = Vector2.ONE * (1.0 + (0.12 * (1.0 - fposmod(day_time_left, 1.0)) if late else 0.0))
+		day_label.pivot_offset = day_label.size * 0.5
+	else:
+		day_label.modulate = Color.WHITE
+		day_label.scale = Vector2.ONE
+
+
+## Picks the tip that fits what the player is doing right now (see hints.gd).
+func _hint_tick() -> void:
+	if hints == null or phase == Phase.DEAD:
+		return
+	if phase == Phase.DAY:
+		if not core_sys.is_placed():
+			hints.show_hint("place_core", "Place your core with the button below. It is your base: if it falls, the run is over.")
+		else:
+			hints.done("place_core")
+			hints.show_hint("build", "Pick a block on the bar, then tap the ground to build. Drag to build a line.")
+		if stat_points > 0:
+			hints.show_hint("points", "You have upgrade points. Tap your portrait to spend them.")
+		if shop != null and shop.visible:
+			hints.done("points")
+		if day_time_left >= 0.0 and day >= 2:
+			hints.show_hint("clock", "Night starts when the clock runs out. Menus pause it.")
+		if piles != null and piles.pile_in_view():
+			hints.show_hint("piles", "Gold piles are hidden around the map. Explore to find money.")
+	elif phase == Phase.NIGHT:
+		hints.show_hint("sticks", "Left stick moves. Right stick aims and fires. Tap the bullet to reload.")
+
+
 func _show_toast(text: String) -> void:
 	if _toast_tween:
 		_toast_tween.kill()
@@ -621,12 +725,16 @@ func _show_toast(text: String) -> void:
 # --------------------------------------------------------------- phases
 
 func _start_day() -> void:
+	SessionScript.almanac_flush()
 	var from_night := phase == Phase.NIGHT
 	phase = Phase.DAY
 	core_sys.on_day_start()
 	if not hardcore:
 		grid.reset_hp()                    # hardcore: damaged blocks stay damaged
 	player.reset_for_day()
+	day_time_left = _day_length()
+	if piles != null:
+		piles.refill()
 	controls.aim_enabled = false
 	player.show_aim = false
 	reload_button.hide()
@@ -800,6 +908,8 @@ func _make_world() -> void:
 	if ground.follow != null:
 		ground.load_all_now()
 	grid.clear_natural()
+	if piles != null:
+		piles.new_map()
 	grid.update_chunks(Vector2.ZERO, true)
 	if audio != null:
 		audio.set_map(world.kind)
@@ -1106,6 +1216,15 @@ func _process(delta: float) -> void:
 		horde.fog_radius = fog.radius_px
 	elif phase != Phase.DEAD:
 		horde.fog_radius = INF
+	_tick_day(delta)
+	if portrait_box != null:          # a soft glow on the portrait while there are points to spend (tap it)
+		var want := stat_points > 0 and phase == Phase.DAY
+		var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005) if want else 0.0
+		portrait_box.modulate = Color(1.0 + 0.35 * k, 1.0 + 0.3 * k, 1.0 - 0.15 * k)
+	_hint_t -= delta
+	if _hint_t <= 0.0:
+		_hint_t = 0.5
+		_hint_tick()
 	if phase == Phase.DAY:
 		var inv := get_viewport().get_canvas_transform().affine_inverse()
 		grid.set_view_rect(inv * get_viewport().get_visible_rect())

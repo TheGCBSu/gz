@@ -1,0 +1,50 @@
+{
+	"_help": "Almanac entries. Stats shown come from scaling.json (variants.kinds.<kind>); name/hint/sprite are here. A mod can add a kind by adding an entry with the same key.",
+	"kinds": {
+		"": {
+			"name": "Walker",
+			"hint": "The plain zombie. Slow, fragile, and there are always more of them.",
+			"order": 0
+		},
+		"tank": {
+			"name": "Tank",
+			"hint": "Huge health pool and thick skin. Save your heavy guns for it.",
+			"order": 1
+		},
+		"sprinter": {
+			"name": "Sprinter",
+			"hint": "Runs at you twice as fast. Walls buy you a few seconds.",
+			"order": 2
+		},
+		"leader": {
+			"name": "Leader",
+			"hint": "Makes zombies near it stronger. Kill it first.",
+			"order": 3
+		},
+		"demolisher": {
+			"name": "Demolisher",
+			"hint": "Tears through blocks quickly. Keep it away from your walls.",
+			"order": 4
+		},
+		"exploder": {
+			"name": "Exploder",
+			"hint": "Blows up near blocks and you. Shoot it from far away.",
+			"order": 5
+		},
+		"toxic": {
+			"name": "Toxic",
+			"hint": "Leaves a slime pool that hurts and slows you. Do not stand in it.",
+			"order": 6
+		},
+		"armored": {
+			"name": "Armored",
+			"hint": "A riot shield soaks up weak bullets. Armor penetration helps.",
+			"order": 7
+		},
+		"juggernaut": {
+			"name": "Juggernaut",
+			"hint": "Shrugs off headshots, knockback and blasts, and charges when hurt.",
+			"order": 8
+		}
+	}
+}

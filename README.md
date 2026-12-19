@@ -290,3 +290,13 @@ is what the stat screen will feed; for now only the `Y` debug key changes it.
 - Fog shadows: the fog shader compared world-pixel ray distances with zoomed screen pixels, so since the camera zoom change shadows started in front of blocks. Added a `zoom` uniform (both fog and flashlight shaders).
 - Caves: the flashlight (fog) stays on in the day as well; there is no dawn opening underground.
 - Ads: if the ad is shown and then closed (or the game regains focus after it) but no reward event ever arrived, the retry is granted anyway when data/ads.json reward_on_close is true (default for testing; set false for release), and a toast lists the events the ad sent (loaded / shown / reward / closed) so we can see which one the plugin is missing.
+
+## Build 9 (Dec 19)
+- Timed day: day 1 untimed, then 60 s (scaling.json day.seconds / day.untimed_days). The clock shows beside "Day N", turns red in the last 10 s and stops while the shop, block/gun palette, layout editor or pause menu is open. At zero the night starts; the core is NOT placed for you (zombies go for the player). Sandbox is untimed.
+- Money piles (scripts/money_piles.gd, scaling.json "piles"): day only, one per 12x12-cell region at most, value grows with distance from the start (to the nearest 5), fade in within ~300 px, walk over to take, refill each day, all maps. Sound sounds/coin_pickup.wav.
+- Tutorial hints (scripts/hints.gd): short one-time tips (place core, build, points, clock, piles, sticks). Menu switch "Tutorial hints" saved on the device, default on; switching it on again shows them all again. Session.tutorial_on/set_tutorial/hint_seen/mark_hint.
+- Zombie almanac (scripts/almanac.gd, data/almanac.json): menu button and pause-menu button. Kinds show as ??? until seen; sightings and kill counts are saved on the device (Session.almanac*). Toast "New in the almanac" on a first sighting.
+- Portrait glows while there are unspent points (day).
+- New block: Junk Fence ($5, no scrap, 20 hp, see-through barricade, shows as "Junk" in the palette; `short` key in blocks.json sets the palette name). tools/make_junk.py.
+- Sprites: sprinter drawn slightly larger; marine body gets chest rig pouches, strap and helmet camo bands (tools/make_variants.py, tools/make_marines.py).
+- Money piles are drawn as a wooden crate with a gold coin on the lid (_draw_crate in money_piles.gd takes a crate colour and icon, so other loot kinds can reuse it).

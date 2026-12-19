@@ -55,6 +55,14 @@ func _ready() -> void:
 	hc.add_theme_font_size_override("font_size", 20)
 	hc.toggled.connect(func(on: bool): Session.set_hardcore(on))
 	col.add_child(hc)
+	var tut := CheckButton.new()
+	tut.text = "Tutorial hints"
+	tut.button_pressed = Session.tutorial_on()
+	tut.focus_mode = Control.FOCUS_NONE
+	tut.add_theme_font_size_override("font_size", 20)
+	tut.toggled.connect(func(on: bool): Session.set_tutorial(on))
+	col.add_child(tut)
+	_button(col, "Zombie almanac", _open_almanac)
 	_button(col, "Mod mode", func(): _start(true))
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
 		_button(col, "Quit", func(): get_tree().quit())
@@ -69,6 +77,18 @@ func _ready() -> void:
 	info.add_theme_font_size_override("font_size", 16)
 	info.modulate = Color(1, 1, 1, 0.6)
 	col.add_child(info)
+
+
+const AlmanacScript = preload("res://scripts/almanac.gd")
+var _almanac: Control
+
+
+func _open_almanac() -> void:
+	_almanac = AlmanacScript.new()
+	_almanac.closed.connect(func():
+		_almanac.queue_free()
+		_almanac = null)
+	add_child(_almanac)
 
 
 func _button(parent: Control, text: String, f: Callable) -> void:

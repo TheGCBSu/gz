@@ -470,7 +470,7 @@ func _fill_blocks() -> void:
 			b.expand_icon = true
 			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			b.text = "%s\n%s" % [str(d.get("material", id)).capitalize(), _price(d)]
+			b.text = "%s\n%s" % [(str(d.get("short", "")) if str(d.get("short", "")) != "" else str(d.get("material", id)).capitalize()), _price(d)]
 			b.pressed.connect(func(): _assign_block(id))
 			row.add_child(b)
 

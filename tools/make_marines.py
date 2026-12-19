@@ -72,6 +72,18 @@ def body(female):
         c.rrect((px - 8, py - 4.6, px + 7, py + 4.6), 3.5, lum=225)
         c.line((px - 3, py - 4.4), (px - 3, py + 4.4), lum=120, mask=0, w=0.9)
         c.line((px + 2, py - 4.4), (px + 2, py + 4.4), lum=120, mask=0, w=0.9)
+    # chest rig: ammo pouches and a buckle, so the torso reads as gear and not a plain plate
+    for k in (-1, 1):
+        c.rrect((27.5, cy + k * 6.2 - 2.6, 33, cy + k * 6.2 + 2.6), 1.2, lum=0, mask=0, color=shade(85))
+        c.line((28.5, cy + k * 6.2), (32, cy + k * 6.2), lum=140, mask=0, w=0.6)
+    c.rrect((24, cy - 1.6, 27.4, cy + 1.6), 0.8, lum=0, mask=0, color=shade(225))
+    # backpack straps over the shoulders
+    for k in (-1, 1):
+        c.line((22, cy + k * (ty - 1.5)), (37, cy + k * (sh_w - 6)), lum=70, mask=0, w=1.6)
+    # rivets on the pauldrons
+    for k in (-1, 1):
+        for dx in (-5, 1.5, 6.5):
+            c.d.ellipse([(30 + dx - 0.7) * S, (cy + k * (sh_w - 2) - 0.7) * S, (30 + dx + 0.7) * S, (cy + k * (sh_w - 2) + 0.7) * S], fill=shade(245))
     # helmet
     hr = 9.6 if female else 10.8
     hx = 34
@@ -82,6 +94,9 @@ def body(female):
         c.ellipse((hx - 14, cy - 3.2, hx - 10.8, cy + 0.2), lum=230, mask=128)
     c.ellipse((hx - hr, cy - hr, hx + hr, cy + hr), lum=200)
     c.ellipse((hx - hr * 0.7, cy - hr * 0.78, hx + hr * 0.2, cy - hr * 0.1), lum=235, outline=False)   # top light
+    # camo net bands across the helmet (not tinted): breaks up the plain dome
+    for off in (-5.5, -1.5, 2.5):
+        c.line((hx + off - 2.2, cy - hr * 0.78 + abs(off) * 0.15), (hx + off + 2.2, cy + hr * 0.78 - abs(off) * 0.15), lum=150, mask=0, w=0.9)
     # crest fin down the middle
     c.rrect((hx - hr * 0.8, cy - 1.5, hx + hr * 0.55, cy + 1.5), 1.4, lum=225, mask=128)
     # visor at the front

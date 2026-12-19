@@ -235,3 +235,6 @@ The spawner reads what the player has built and tuned, and shifts variant weight
 ### Earlier ideas still open
 - Almanac of encountered zombie types, stat-point prompt (pulse on portrait), cheap weak money-only block (open question: sight-blocking or see-through, hotbar default or palette only).
 - Skills / meta currency / auto-save at dawn (decided, not built).
+
+## Built Dec 19 (build 9)
+Timed day (60 s from day 2), money piles, tutorial hints with menu switch, zombie almanac, portrait glow, Junk Fence block. Open: auto-save at dawn, skills + meta currency, smart horde engine, zombie/area/siege/toxic changes from feedback round 2.

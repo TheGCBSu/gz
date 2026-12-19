@@ -22,8 +22,14 @@ class Canvas:
         self.d.rectangle([self.P(x0, y0), self.P(x1, y1)], fill=fill, outline=outline, width=int(w * S))
     def pie(self, cx, cy, r, a0, a1, fill):
         self.d.pieslice([self.P(cx - r, cy - r), self.P(cx + r, cy + r)], a0, a1, fill=fill)
-    def save(self, name):
-        out = self.img.filter(ImageFilter.GaussianBlur(S * 0.28)).resize((64, 64), Image.LANCZOS)
+    def save(self, name, grow=1.0):
+        im = self.img
+        if grow != 1.0:                       # draw bigger around the centre (the picture is shown at a fixed size)
+            n = int(im.width * grow)
+            big = im.resize((n, n), Image.LANCZOS)
+            off = (n - im.width) // 2
+            im = big.crop((off, off, off + im.width, off + im.height))
+        out = im.filter(ImageFilter.GaussianBlur(S * 0.28)).resize((64, 64), Image.LANCZOS)
         out.save(f"sprites/zombie_{name}.png")
 
 OUT = (22, 24, 20, 255)
@@ -70,7 +76,7 @@ def sprinter():
     c.pie(34, 32, 6.7, 105, 255, HOODD)
     c.ell(38.2, 32, 3.8, 4.6, (30, 28, 30, 255))                          # dark face opening
     c.ell(39.2, 30.4, 1.1, 1.2, (255, 90, 70, 255)); c.ell(39.2, 33.6, 1.1, 1.2, (255, 90, 70, 255))
-    c.save("sprinter")
+    c.save("sprinter", grow=1.06)
 
 def leader():
     c = Canvas(); CL = (96, 52, 132, 255); CLD = (60, 30, 88, 255); CLL = (140, 90, 176, 255); SK = (228, 218, 226, 255)

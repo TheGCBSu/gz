@@ -86,5 +86,15 @@
 		"color": "#86a8cc",
 		"passable": true,
 		"scrap": 100
+	},
+	"junk": {
+		"name": "Junk Fence",
+		"family": "barricade",
+		"material": "wood",
+		"cost": 5,
+		"hp": 20,
+		"color": "#7b6a55",
+		"scrap": 0,
+		"short": "Junk"
 	}
 }

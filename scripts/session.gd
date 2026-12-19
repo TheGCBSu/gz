@@ -234,3 +234,91 @@ static func reset_hud() -> void:
 	if cf.has_section("hud"):
 		cf.erase_section("hud")
 	cf.save(SETTINGS)
+
+
+# ------------------------------------------------------------ tutorial hints (saved on the device)
+
+## Hints on or off. On by default; the menu switch is saved, so it is toggled once and forgotten.
+static func tutorial_on() -> bool:
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS) == OK and cf.has_section_key("tutorial", "on"):
+		return bool(cf.get_value("tutorial", "on"))
+	return true
+
+
+## Switching hints back on makes every hint show again.
+static func set_tutorial(on: bool) -> void:
+	var cf := ConfigFile.new()
+	cf.load(SETTINGS)
+	cf.set_value("tutorial", "on", on)
+	if on:
+		cf.set_value("tutorial", "seen", [])
+	cf.save(SETTINGS)
+
+
+static func hint_seen(id: String) -> bool:
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS) == OK and cf.has_section_key("tutorial", "seen"):
+		return id in (cf.get_value("tutorial", "seen") as Array)
+	return false
+
+
+static func mark_hint(id: String) -> void:
+	var cf := ConfigFile.new()
+	cf.load(SETTINGS)
+	var seen: Array = cf.get_value("tutorial", "seen", []) if cf.has_section_key("tutorial", "seen") else []
+	if not id in seen:
+		seen.append(id)
+		cf.set_value("tutorial", "seen", seen)
+		cf.save(SETTINGS)
+
+
+# ------------------------------------------------------------------ almanac (saved on the device)
+
+static var _alm := {}             # kind ("" = plain walker) -> kills; a key exists once the kind was seen
+static var _alm_loaded := false
+
+
+static func _alm_load() -> void:
+	if _alm_loaded:
+		return
+	_alm_loaded = true
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS) == OK and cf.has_section("almanac"):
+		for k in cf.get_section_keys("almanac"):
+			_alm[("" if k == "walker" else k)] = int(cf.get_value("almanac", k))
+
+
+static func almanac() -> Dictionary:
+	_alm_load()
+	return _alm
+
+
+## True the first time this kind is seen (and saved right away).
+static func almanac_see(kind: String) -> bool:
+	_alm_load()
+	if _alm.has(kind):
+		return false
+	_alm[kind] = 0
+	almanac_flush()
+	return true
+
+
+static func almanac_kill(kind: String) -> void:
+	_alm_load()
+	_alm[kind] = int(_alm.get(kind, 0)) + 1
+
+
+static func almanac_flush() -> void:
+	_alm_load()
+	var cf := ConfigFile.new()
+	cf.load(SETTINGS)
+	for k in _alm:
+		cf.set_value("almanac", "walker" if k == "" else k, int(_alm[k]))
+	cf.save(SETTINGS)
+
+
+## For tests: forget everything in memory.
+static func almanac_reset_memory() -> void:
+	_alm = {}
+	_alm_loaded = false

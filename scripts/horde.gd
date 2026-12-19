@@ -1,4 +1,5 @@
 extends Node2D
+const SessionScript = preload("res://scripts/session.gd")
 ## Spawns and tracks the zombies of one night.
 ## Count comes from data/scaling.json (start_count, per_night, growth_exponent, max_count).
 ## Zombies appear on a ring around the base, spread over horde.spawn_seconds.
@@ -9,6 +10,7 @@ const Config = preload("res://scripts/config.gd")
 const FlowField = preload("res://scripts/flowfield.gd")
 
 signal zombie_killed(reward: int)
+signal zombie_sighted(kind: String)       # the first time this kind was seen (almanac)
 signal cleared
 
 var grid: Node2D
@@ -249,6 +251,8 @@ func _apply_fog() -> void:
 				z.rush_left = 0.0
 		z.modulate.a = alpha
 		z.visible = show
+		if show and alpha > 0.5 and z.stats != null and SessionScript.almanac_see(z.stats.variant):
+			zombie_sighted.emit(z.stats.variant)
 
 
 ## Puts one zombie at a world position. points < 0 means "the night's points".
@@ -278,6 +282,8 @@ func start_empty(points: int) -> void:
 
 func _on_died(z: Node, reward: int) -> void:
 	_zombies.erase(z)
+	if z.stats != null:
+		SessionScript.almanac_kill(z.stats.variant)
 	zombie_killed.emit(int(round(reward * money_mult)))
 
 

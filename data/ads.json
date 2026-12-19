@@ -10,5 +10,6 @@
 	"desktop_fake_seconds": 3.0,
 	"fallback_to_sample": true,
 	"real_timeout": 12.0,
-	"max_ad_seconds": 120.0
+	"max_ad_seconds": 120.0,
+	"reward_on_close": true
 }

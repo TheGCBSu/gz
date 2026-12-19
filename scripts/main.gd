@@ -302,6 +302,7 @@ func _build_ui() -> void:
 
 	ads = AdsScript.new()
 	add_child(ads)
+	ads.note.connect(func(t): _show_toast(t))
 	core_sys = CoreSystemScript.new()
 	core_sys.main = self
 	add_child(core_sys)

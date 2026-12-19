@@ -12,6 +12,9 @@ extends Node
 
 signal reward_earned
 signal closed
+signal note(text: String)        # what the ad did, for a toast (testing aid)
+
+var _events: Array = []
 
 const Config = preload("res://scripts/config.gd")
 
@@ -34,6 +37,19 @@ func _ready() -> void:
 				break
 	if _plugin:
 		_plugin_init()
+
+
+## Last-resort signal that the ad is over: the game window got focus back after the ad screen was shown.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and busy and _shown:
+		_left_app = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and busy and _shown and _left_app:
+		_left_app = false
+		_events.append("back in game")
+		_on_dismissed()
+
+
+var _left_app := false
 
 
 func _read_cfg() -> Dictionary:
@@ -82,12 +98,15 @@ func show_rewarded(on_reward: Callable) -> void:
 
 
 var _token := 0
+var _earned := false
 var _shown := false          # the real ad has loaded / started playing
 var _diag := ""
 
 
 func _real_started(t: int) -> void:
 	_shown = false
+	_earned = false
+	_events = []
 	var ok := _plugin_show_rewarded()
 	if not ok and _poing_available():
 		ok = _poing_show()
@@ -186,7 +205,7 @@ func _plugin_init() -> void:
 	for sig in _plugin.get_signal_list():
 		var n := str(sig["name"]).to_lower()
 		var argc: int = sig["args"].size()
-		if not ("reward" in n):
+		if not ("reward" in n or "earn" in n):
 			continue
 		if "fail" in n or "error" in n:
 			_conn(sig["name"], on_plugin_failed, argc)
@@ -198,6 +217,7 @@ func _plugin_init() -> void:
 			_conn(sig["name"], _on_dismissed, argc)
 		elif "show" in n or "opened" in n or "impression" in n:
 			_conn(sig["name"], _on_started, argc)
+		_events_for.append(str(sig["name"]))
 
 
 func _conn(sig_name: String, c: Callable, argc: int) -> void:
@@ -230,6 +250,7 @@ func _plugin_summary() -> String:
 	return "methods: %s | signals: %s" % [", ".join(ms), ", ".join(sigs)]
 
 
+var _events_for: Array = []
 var _load_name := ""
 var _show_name := ""
 
@@ -263,6 +284,7 @@ func _show_when_quiet() -> void:
 
 
 func _on_loaded() -> void:
+	_events.append("loaded")
 	if not busy or not _awaiting_load:
 		return
 	_awaiting_load = false
@@ -272,15 +294,23 @@ func _on_loaded() -> void:
 
 
 func _on_started() -> void:
+	_events.append("shown")
 	_shown = true
 
 
 func _on_dismissed() -> void:
+	_events.append("closed")
 	# Closed without the reward callback having come first: give the callbacks a moment, then count it as skipped.
 	var t := _token
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.5).timeout
 	if busy and t == _token:
-		_finish(false)
+		# closed, and no reward event ever came. Some plugins never send one: optionally pay out for a watched ad.
+		if _shown and bool(_read_cfg().get("reward_on_close", true)):
+			note.emit("Ad closed, no reward event received (events: %s). Rewarding anyway." % ", ".join(_events))
+			_finish(true)
+		else:
+			note.emit("Ad closed without a reward (events: %s)" % ", ".join(_events))
+			_finish(false)
 
 
 # --- poing-studios "Godot AdMob" (Android): GDScript classes from addons/admob -----------------
@@ -302,8 +332,9 @@ func _poing_show() -> bool:
 	var cb = load(c["RewardedAdLoadCallback"]).new()
 	var listener = load(c["OnUserEarnedRewardListener"]).new()
 	listener.on_user_earned_reward = func(_item): on_plugin_rewarded()
-	cb.on_ad_failed_to_load = func(err): on_plugin_failed("failed to load: %s" % str(err))
+	cb.on_ad_failed_to_load = func(err): _events.append("load failed"); on_plugin_failed("failed to load: %s" % str(err))
 	cb.on_ad_loaded = func(ad):
+		_events.append("loaded")
 		_shown = true
 		if c.has("FullScreenContentCallback"):
 			var fs = load(c["FullScreenContentCallback"]).new()
@@ -316,6 +347,8 @@ func _poing_show() -> bool:
 
 
 func on_plugin_rewarded() -> void:
+	_events.append("reward")
+	_earned = true
 	if busy:
 		_finish(true)
 

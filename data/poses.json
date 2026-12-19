@@ -1,0 +1,93 @@
+{
+	"_help": "Soldier poses. A gun picks one with \"pose\" in weapons.json. gun: where the gun's grip sits relative to the body centre [forward, right] in px. hands: arm = which shoulder it reaches from (right/left); at = how far along the gun sprite the hand holds it (0 = grip end, 1 = muzzle end); side = sideways offset from the gun's middle line (px, positive = soldier's right). Add your own pose here (or in a mod's poses.json) and point a gun at it.",
+	"handgun": {
+		"gun": [
+			9,
+			0
+		],
+		"hands": [
+			{
+				"arm": "right",
+				"at": 0.16,
+				"side": 3.4
+			},
+			{
+				"arm": "left",
+				"at": 0.2,
+				"side": -3.4
+			}
+		]
+	},
+	"shouldered": {
+		"gun": [
+			-8,
+			7
+		],
+		"hands": [
+			{
+				"arm": "right",
+				"at": 0.1,
+				"side": 0
+			},
+			{
+				"arm": "left",
+				"at": 0.55,
+				"side": 0
+			}
+		]
+	},
+	"rifle": {
+		"gun": [
+			-8,
+			7
+		],
+		"hands": [
+			{
+				"arm": "right",
+				"at": 0.28,
+				"side": 3.6
+			},
+			{
+				"arm": "left",
+				"at": 0.5,
+				"side": -3.6
+			}
+		]
+	},
+	"shotgun": {
+		"gun": [
+			-8,
+			7
+		],
+		"hands": [
+			{
+				"arm": "right",
+				"at": 0.36,
+				"side": 3.8
+			},
+			{
+				"arm": "left",
+				"at": 0.56,
+				"side": -4.0
+			}
+		]
+	},
+	"sniper": {
+		"gun": [
+			-10,
+			7
+		],
+		"hands": [
+			{
+				"arm": "right",
+				"at": 0.28,
+				"side": 3.4
+			},
+			{
+				"arm": "left",
+				"at": 0.42,
+				"side": -2.8
+			}
+		]
+	}
+}

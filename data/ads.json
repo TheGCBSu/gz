@@ -1,0 +1,14 @@
+{
+	"_README": "Rewarded VIDEO ads (AdMob). Replace the ids below with yours. The values shipped here are Google's public TEST ids, safe to tap while developing. Swap to real ids only for the release build.",
+	"enabled": true,
+	"app_id_android": "ca-app-pub-3940256099942544~3347511713",
+	"app_id_ios": "ca-app-pub-3940256099942544~1458002511",
+	"rewarded_android": "ca-app-pub-3940256099942544/5224354917",
+	"rewarded_ios": "ca-app-pub-3940256099942544/1712485313",
+	"interstitial_android": "ca-app-pub-3940256099942544/1033173712",
+	"interstitial_ios": "ca-app-pub-3940256099942544/4411468910",
+	"desktop_fake_seconds": 3.0,
+	"fallback_to_sample": true,
+	"real_timeout": 12.0,
+	"max_ad_seconds": 120.0
+}

@@ -1,0 +1,16 @@
+{
+	"_help": "Marine uniform colours the player can pick in the main menu (not used for custom images). Each is a hex colour that tints the armour of the marine pictures (sprites/marine_*.png use the matching *_mask.png). Add your own colour here. default_male / default_female are the colours new players start with.",
+	"default_male": "Forest",
+	"default_female": "Navy",
+	"trim": "#d9dde2",
+	"colors": {
+		"Forest": "#3f6b3a",
+		"Navy": "#2a4f9a",
+		"Crimson": "#a82e2e",
+		"Desert": "#b59a62",
+		"Arctic": "#cfd6de",
+		"Shadow": "#3a3d45",
+		"Gold": "#c9a227",
+		"Violet": "#7a45a8"
+	}
+}

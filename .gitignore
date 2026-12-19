@@ -1,0 +1,9 @@
+.godot/
+*.translation
+export_presets.cfg
+
+# Android / Gradle build outputs
+android/build/
+android/.gradle/
+build/
+.godot/

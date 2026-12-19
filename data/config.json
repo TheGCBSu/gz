@@ -1,0 +1,41 @@
+{
+	"start_money": 100,
+	"sell_refund": 0.7,
+	"reward_base": 10,
+	"reward_per_day": 10,
+	"test_give_all_guns": false,
+	"debug_keys": true,
+	"player": {
+		"health": 100,
+		"speed": 220,
+		"sprite_size": 40
+	},
+	"horde": {
+		"spawn_seconds": 10,
+		"spawn_margin": 260,
+		"min_spawn_radius": 520,
+		"min_player_distance": 820,
+		"max_per_tile": 10
+	},
+	"zombie": {
+		"health": 30,
+		"damage": 8,
+		"attack_speed": 1.0,
+		"speed": 55,
+		"vision": 5,
+		"radius": 10,
+		"base_reward": 1,
+		"points_per_extra_reward": 30,
+		"slow": 0.1,
+		"slow_seconds": 1.5,
+		"rush_seconds": 2.0,
+		"rush_mult": 5.0
+	},
+	"start_scrap": 20,
+	"camera_zoom": 2.0,
+	"knockback_max_tiles": 2,
+	"knockback_immunity": 1.2,
+	"upgrade_scrap_share": 0.2,
+	"zombie_scrap_min": 0,
+	"zombie_scrap_max": 3
+}

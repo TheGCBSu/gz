@@ -1,0 +1,90 @@
+{
+	"_help": "Blocks you build. family: wall (cheap, blocks sight and your own shots), barricade (see and shoot through, zombies still blocked), gate (you walk through it). solid true = blocks sight and shots. material groups the three families in the build palette. cost is money, scrap is the second price (both multiples of 5). Wood is the cheap redirect material: no scrap, low hp. Stone is the best hp per money, metal packs the most hp into one cell.",
+	"wood_wall": {
+		"name": "Wood Wall",
+		"family": "wall",
+		"material": "wood",
+		"cost": 5,
+		"hp": 60,
+		"color": "#9e6b38",
+		"solid": true,
+		"scrap": 5
+	},
+	"stone_wall": {
+		"name": "Stone Wall",
+		"family": "wall",
+		"material": "stone",
+		"cost": 10,
+		"hp": 200,
+		"color": "#8c9199",
+		"solid": true,
+		"scrap": 15
+	},
+	"metal_wall": {
+		"name": "Metal Wall",
+		"family": "wall",
+		"material": "metal",
+		"cost": 15,
+		"hp": 700,
+		"color": "#5a80a6",
+		"solid": true,
+		"scrap": 40
+	},
+	"wood": {
+		"name": "Wood Barricade",
+		"family": "barricade",
+		"material": "wood",
+		"cost": 10,
+		"hp": 60,
+		"color": "#9e6b38",
+		"scrap": 5
+	},
+	"stone": {
+		"name": "Stone Barricade",
+		"family": "barricade",
+		"material": "stone",
+		"cost": 25,
+		"hp": 200,
+		"color": "#8c9199",
+		"scrap": 25
+	},
+	"metal": {
+		"name": "Metal Barricade",
+		"family": "barricade",
+		"material": "metal",
+		"cost": 30,
+		"hp": 700,
+		"color": "#5a80a6",
+		"scrap": 80
+	},
+	"wood_gate": {
+		"name": "Wood Gate",
+		"family": "gate",
+		"material": "wood",
+		"cost": 15,
+		"hp": 60,
+		"color": "#c28d55",
+		"passable": true,
+		"scrap": 10
+	},
+	"stone_gate": {
+		"name": "Stone Gate",
+		"family": "gate",
+		"material": "stone",
+		"cost": 35,
+		"hp": 200,
+		"color": "#b0b6bf",
+		"passable": true,
+		"scrap": 30
+	},
+	"metal_gate": {
+		"name": "Metal Gate",
+		"family": "gate",
+		"material": "metal",
+		"cost": 45,
+		"hp": 700,
+		"color": "#86a8cc",
+		"passable": true,
+		"scrap": 100
+	}
+}

@@ -1,0 +1,223 @@
+{
+	"_help": "Map generation. A map is made from a seed (like Minecraft): the same seed always gives the same world, forever in every direction. Each map has a kind (scatter, city, forest, caves) and numbers for it. natural_blocks are the obstacles it makes: they stop shots and zombies, zombies can break them and they never grow back; you can pay demolish_cost to clear one. floors are colour palettes for the ground. vision_mult scales how far you see at night (caves halve it). water_slow is the share of speed lost in water. A mod can add or change maps here. Trees: forest is divided into tree_region_cells squares that each hold at most one tree, so trees never touch; the chance grows in dense areas (tree_min..tree_max). A tree has 1 to 4 trunk tiles; each trunk tile carries a faded canopy about four tiles big that is drawn over the player. floor_styles add detail to a floor (tile joints, checker, scorch marks, specks). terrain: floors with blend true get soft edges: where a neighbouring floor has a higher priority it spills over the edge (grass over dirt, land over water). Floors without it (city) meet with hard edges. Ground art is sprites/tile_<floor>.png: a strip of 4 variants, 64x64 each (tools/make_tiles.py makes them; a mod can replace any). Caves also scatter loose rocks and stalagmites in the open (loose_rock_chance, stalagmite_share) and natural holes (pit_threshold: lower = more). blocks_sight false lets sight past an obstacle that still stops shots (small things must not cast fog shadows). A block with permanent true cannot be damaged, sold or demolished; blocks_shots false lets bullets fly over it.",
+	"default": "wilds",
+	"natural_blocks": {
+		"tree": {
+			"name": "Tree",
+			"hp": 70,
+			"color": "#2f6b2a",
+			"demolish_cost": 10,
+			"shape": "tree",
+			"sound_material": "wood",
+			"scrap": 5
+		},
+		"rock": {
+			"name": "Rock",
+			"hp": 220,
+			"color": "#7d8288",
+			"demolish_cost": 25,
+			"shape": "rock",
+			"scrap": 15
+		},
+		"scrap": {
+			"name": "Scrap",
+			"hp": 70,
+			"color": "#8a5a3a",
+			"demolish_cost": 10,
+			"shape": "scrap",
+			"blocks_sight": false,
+			"sound_material": "metal",
+			"scrap": 10
+		},
+		"ruin_wall": {
+			"name": "Ruined wall",
+			"hp": 260,
+			"color": "#8d9094",
+			"demolish_cost": 40,
+			"shape": "wall",
+			"colors": [
+				"#e3e4e6",
+				"#e3e4e6",
+				"#a3a6aa",
+				"#a3a6aa",
+				"#a3a6aa",
+				"#5b5e63",
+				"#5b5e63",
+				"#5b5e63",
+				"#26272a"
+			],
+			"scrap": 25
+		},
+		"stalagmite": {
+			"name": "Stalagmite",
+			"hp": 200,
+			"color": "#8a8478",
+			"demolish_cost": 20,
+			"shape": "stalagmite",
+			"blocks_sight": false,
+			"scrap": 10
+		},
+		"pit": {
+			"name": "Hole",
+			"hp": 1,
+			"color": "#050506",
+			"demolish_cost": 0,
+			"shape": "pit",
+			"permanent": true,
+			"blocks_shots": false
+		}
+	},
+	"floors": {
+		"dirt": [
+			"#543b27",
+			"#463323",
+			"#5a4129"
+		],
+		"grass": [
+			"#38502a",
+			"#3e5a2c",
+			"#324826"
+		],
+		"forest_grass": [
+			"#2c4a24",
+			"#305226",
+			"#274420"
+		],
+		"forest_path": [
+			"#6b5236",
+			"#5f492f",
+			"#745a3a"
+		],
+		"road": [
+			"#26282b",
+			"#2a2c2f",
+			"#232528"
+		],
+		"road_line": [
+			"#e8e4c4"
+		],
+		"sidewalk": [
+			"#a9abae",
+			"#a2a4a7",
+			"#adafb2"
+		],
+		"lot": [
+			"#585b55",
+			"#53564f",
+			"#5d6059"
+		],
+		"cave": [
+			"#3d3f44",
+			"#383a3f",
+			"#43454a"
+		],
+		"water": [
+			"#1f3d5c",
+			"#234563",
+			"#1b3752"
+		],
+		"ruin_floor": [
+			"#b8babc",
+			"#9fa2a5"
+		]
+	},
+	"maps": {
+		"flat": {
+			"name": "Flat",
+			"hidden": true,
+			"kind": "scatter",
+			"clear_radius": 8,
+			"vision_mult": 1.0,
+			"blocks": {}
+		},
+		"wilds": {
+			"name": "Wilds",
+			"kind": "scatter",
+			"clear_radius": 8,
+			"vision_mult": 1.0,
+			"blocks": {
+				"tree": 0.02,
+				"rock": 0.012,
+				"scrap": 0.008
+			},
+			"tree_region_cells": 6,
+			"tree_min": 0.1,
+			"tree_max": 0.5
+		},
+		"city_ruins": {
+			"name": "City Ruins",
+			"kind": "city",
+			"clear_radius": 8,
+			"vision_mult": 1.0,
+			"block_cells": 14,
+			"road_cells": 4,
+			"building_chance": 0.85,
+			"wall_gap_chance": 0.1,
+			"interior_scrap": 0.05,
+			"street_scrap": 0.012
+		},
+		"forest": {
+			"name": "Forest",
+			"kind": "forest",
+			"clear_radius": 8,
+			"vision_mult": 1.0,
+			"tree_min": 0.55,
+			"tree_max": 1.0,
+			"path_width": 0.07,
+			"rock_chance": 0.004,
+			"tree_region_cells": 4
+		},
+		"caves": {
+			"name": "Caves",
+			"kind": "caves",
+			"clear_radius": 7,
+			"vision_mult": 0.85,
+			"stone_threshold": -0.02,
+			"tunnel_width": 0.07,
+			"water_threshold": 0.38,
+			"water_slow": 0.5,
+			"scrap_chance": 0.012,
+			"loose_rock_chance": 0.035,
+			"stalagmite_share": 0.45,
+			"pit_threshold": 0.52
+		}
+	},
+	"floor_styles": {
+		"sidewalk": {
+			"joints": "#6c6e72"
+		},
+		"ruin_floor": {
+			"checker": true,
+			"scorch": "#232427"
+		},
+		"road": {
+			"specks": "#3a3d41"
+		}
+	},
+	"terrain": {
+		"grass": {
+			"priority": 3,
+			"blend": true
+		},
+		"forest_grass": {
+			"priority": 3,
+			"blend": true
+		},
+		"dirt": {
+			"priority": 1,
+			"blend": true
+		},
+		"forest_path": {
+			"priority": 1,
+			"blend": true
+		},
+		"cave": {
+			"priority": 2,
+			"blend": true
+		},
+		"water": {
+			"priority": 0,
+			"blend": true
+		}
+	}
+}

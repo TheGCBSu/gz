@@ -636,7 +636,12 @@ func _start_day() -> void:
 	phase_button.text = "Night (sandbox)" if sandbox else "Skip to Night"
 	boss_night = false
 	rain.set_raining(false)
-	if from_night:
+	if world.kind == "caves" and fog_enabled:
+		# no sun underground: the flashlight stays on in the day too
+		fog.target_radius = player.vision_tiles * GridScript.TILE * world.vision_mult
+		fog.zombie_source = null
+		fog.set_enabled(true, from_night)
+	elif from_night:
 		fog.dawn()                                  # eases open instead of snapping off
 		var au := get_tree().get_first_node_in_group("audio")
 		if au != null:
@@ -911,7 +916,7 @@ func evolve_gun(slot: int, to: String) -> void:
 
 func sandbox_set_fog(on: bool) -> void:
 	fog_enabled = on
-	if phase == Phase.NIGHT:
+	if phase == Phase.NIGHT or world.kind == "caves":
 		fog.set_enabled(on, true)
 		if not on:
 			horde.fog_radius = INF
@@ -1092,6 +1097,8 @@ func _process(delta: float) -> void:
 	if icon_name != _gun_icon_name:
 		_gun_icon_name = icon_name
 		controls.set_gun(Config.load_sprite(icon_name) if icon_name != "" else null)
+	if phase == Phase.DAY and world.kind == "caves" and fog.enabled:
+		fog.target_radius = player.vision_tiles * GridScript.TILE * world.vision_mult
 	if phase == Phase.NIGHT and fog.enabled:
 		var vm: float = (float(Config.scaling("boss.vision_multiplier", 0.5)) if boss_night and world.kind != "caves" else 1.0) * world.vision_mult
 		fog.target_radius = player.vision_tiles * GridScript.TILE * vm

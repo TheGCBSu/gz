@@ -16,15 +16,16 @@ uniform float cos_in = 0.86;
 uniform float cos_out = 0.5;
 uniform sampler2D rays : filter_linear, repeat_enable;   // how far you see in each direction (walls cut it)
 uniform float ray_scale = 1024.0;
+uniform float zoom = 1.0;          // screen px per world px: ray distances are in world px
 void fragment() {
 	vec2 delta = UV * size - center;
 	float d = length(delta);
-	float hit = texture(rays, vec2((atan(delta.y, delta.x) + 3.14159265) / 6.2831853, 0.5)).r * ray_scale;
+	float hit = texture(rays, vec2((atan(delta.y, delta.x) + 3.14159265) / 6.2831853, 0.5)).r * ray_scale * zoom;
 	float lobe = smoothstep(cos_out, cos_in, dot(delta / max(d, 0.001), facing));
 	float eff = radius * mix(side_share, 1.0, lobe);
 	float a = smoothstep(eff * 0.5, eff * 1.05, d) * strength;
-	if (hit < ray_scale * 0.99) {
-		a = max(a, smoothstep(hit, hit + 10.0, d) * strength);      // behind a wall or rock: plain fog of war, no darker
+	if (hit < ray_scale * zoom * 0.99) {
+		a = max(a, smoothstep(hit, hit + 10.0 * zoom, d) * strength);      // behind a wall or rock: plain fog of war, no darker
 	}
 	COLOR = vec4(tint, a);
 }
@@ -43,16 +44,17 @@ uniform float cos_out = 0.5;
 uniform float brightness = 0.22;
 uniform sampler2D rays : filter_linear, repeat_enable;
 uniform float ray_scale = 1024.0;
+uniform float zoom = 1.0;          // screen px per world px: ray distances are in world px
 void fragment() {
 	vec2 delta = UV * size - center;
 	float d = length(delta);
-	float hit = texture(rays, vec2((atan(delta.y, delta.x) + 3.14159265) / 6.2831853, 0.5)).r * ray_scale;
+	float hit = texture(rays, vec2((atan(delta.y, delta.x) + 3.14159265) / 6.2831853, 0.5)).r * ray_scale * zoom;
 	float lobe = smoothstep(cos_out, cos_in, dot(delta / max(d, 0.001), facing));
 	float eff = radius * mix(side_share, 1.0, lobe);
 	float fall = 1.0 - smoothstep(0.0, eff, d);
 	float k = fall * fall * (0.2 + 0.8 * lobe);
-	if (hit < ray_scale * 0.99) {
-		k *= 1.0 - smoothstep(hit - 6.0, hit + 10.0, d);
+	if (hit < ray_scale * zoom * 0.99) {
+		k *= 1.0 - smoothstep(hit - 6.0 * zoom, hit + 10.0 * zoom, d);
 	}
 	COLOR = vec4(vec3(1.0, 0.92, 0.72) * k * brightness, 1.0);
 }
@@ -224,8 +226,10 @@ func _process(delta: float) -> void:
 	var size := get_viewport().get_visible_rect().size
 	_mat.set_shader_parameter("size", size)
 	_mat.set_shader_parameter("center", get_viewport().get_canvas_transform() * player.global_position)
-	_mat.set_shader_parameter("radius", radius_px * get_viewport().get_canvas_transform().get_scale().x)
-	for k in ["facing", "side_share", "cos_in", "cos_out", "size", "center", "radius"]:
+	var zoom := get_viewport().get_canvas_transform().get_scale().x
+	_mat.set_shader_parameter("radius", radius_px * zoom)
+	_mat.set_shader_parameter("zoom", zoom)
+	for k in ["facing", "side_share", "cos_in", "cos_out", "size", "center", "radius", "zoom"]:
 		_lmat.set_shader_parameter(k, _mat.get_shader_parameter(k))
 	_lmat.set_shader_parameter("brightness", float(Config.scaling("flashlight.brightness", 0.28)))
 

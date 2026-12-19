@@ -30,6 +30,7 @@ const ShopScript = preload("res://scripts/shop_panel.gd")
 const DebugOverlayScript = preload("res://scripts/debug_overlay.gd")
 const HintsScript = preload("res://scripts/hints.gd")
 const AlmanacScript = preload("res://scripts/almanac.gd")
+const ZombieStatsScript = preload("res://scripts/zombie_stats.gd")
 const MoneyPilesScript = preload("res://scripts/money_piles.gd")
 const ModToolsScript = preload("res://scripts/mod_tools.gd")
 const ModEditorScript = preload("res://scripts/mod_editor.gd")
@@ -51,6 +52,7 @@ var day := 1
 var money := 0
 var scrap := 0                  # second material: blocks and upgrades cost money and scrap
 var _scrap_rng := RandomNumberGenerator.new()
+var _night_min_hp := 1.0        # lowest health share this night (the next night reads it to ease off)
 var gun_levels_bought := 0       # gun upgrade levels bought this run: 1/10 of a zombie point each
 var zombie_points := 0          # player stat points spent so far; zombies get as many
 var selected_block := ""
@@ -643,8 +645,10 @@ func _refresh_hud() -> void:
 
 ## Seconds of daylight for this day, or -1 for an untimed one (sandbox and the first days).
 func _day_length() -> float:
-	if sandbox or day <= int(Config.scaling("day.untimed_days", 1)):
+	if sandbox or day <= int(Config.scaling("day.untimed_days", 0)):
 		return -1.0
+	if day == 1:
+		return float(Config.scaling("day.first_day_seconds", 120))      # timed too, or the first day could be used to max everything
 	return float(Config.scaling("day.seconds", 60))
 
 
@@ -733,8 +737,6 @@ func _start_day() -> void:
 		grid.reset_hp()                    # hardcore: damaged blocks stay damaged
 	player.reset_for_day()
 	day_time_left = _day_length()
-	if piles != null:
-		piles.refill()
 	controls.aim_enabled = false
 	player.show_aim = false
 	reload_button.hide()
@@ -795,10 +797,13 @@ func _start_night() -> void:
 		phase_button.show()
 		horde.clear()
 		horde.endless = true
+		ZombieStatsScript.bias = {}
 		horde.start_empty(total_zombie_points())
 	else:
 		phase_button.hide()
+		ZombieStatsScript.bias = _spawn_bias()
 		horde.start(day, total_zombie_points())
+		_night_min_hp = 1.0
 	_show_toast("HORDE NIGHT %d" % day if boss_night else "Night %d" % day)
 	_refresh_hud()
 
@@ -1159,18 +1164,9 @@ func _float_text(pos: Vector2, text: String, color: Color) -> void:
 	tw.chain().tween_callback(l.queue_free)
 
 
-## Demolish on a generated obstacle: you pay to clear it (no confirmation, the price floats up).
+## Demolish on a generated obstacle: free, and it gives nothing back.
 func _demolish(cell: Vector2i) -> void:
-	var def: Dictionary = grid.natural_defs[grid.block_id(cell)]
-	var cost := int(def.get("demolish_cost", 20))
-	if money < cost:
-		_show_toast("%s: demolishing costs $%d (gives %d scrap)" % [def["name"], cost, int(def.get("scrap", 0))])
-		return
-	var gain := int(def.get("scrap", 0))
-	money -= cost
-	scrap += gain
 	grid.remove_natural(cell)
-	_float_text(grid.cell_center(cell), "-$%d  +%d scrap" % [cost, gain], Color(1.0, 0.75, 0.4))
 	_refresh_hud()
 
 
@@ -1200,7 +1196,41 @@ func _physics_process(_delta: float) -> void:
 	player.aim_input = controls.aim_vector if phase == Phase.NIGHT else Vector2.ZERO
 
 
+## What the player's build looks like, as spawn-weight multipliers for the special zombies. It starts
+## subtle and grows with the night; it fades out when the last night went badly (health fell low).
+func _spawn_bias() -> Dictionary:
+	var cfg: Dictionary = Config.scaling("smart_horde", {})
+	if cfg.is_empty() or not bool(cfg.get("enabled", true)) or day < int(cfg.get("start_night", 10)):
+		return {}
+	var strength := minf(1.0, float(cfg.get("start_strength", 0.25)) + float(cfg.get("per_night", 0.03)) * float(day - int(cfg.get("start_night", 10))))
+	if _night_min_hp < float(cfg.get("struggle_hp", 0.3)):
+		strength *= float(cfg.get("struggle_factor", 0.0))          # struggling: plain zombies only
+	if strength <= 0.0:
+		return {"": 0.0, "_off": 1.0}
+	var walls := float(grid.block_count())
+	var wall_share := clampf(walls / float(cfg.get("many_blocks", 150)), 0.0, 1.0)
+	var rate := 0.0
+	var dmg := 0.0
+	for w in player.weapons:
+		if w == null:
+			continue
+		rate += float(w.levels.get("firing", 0))
+		dmg += float(w.levels.get("damage", 0))
+	var tot := maxf(1.0, rate + dmg)
+	var big := clampf((rate + dmg) / float(cfg.get("many_levels", 12)), 0.0, 1.0)
+	var rate_share := rate / tot * big
+	var dmg_share := dmg / tot * big
+	var m := float(cfg.get("max_boost", 4.0)) - 1.0
+	return {
+		"exploder": 1.0 + m * strength * wall_share, "demolisher": 1.0 + m * strength * wall_share,
+		"armored": 1.0 + m * strength * rate_share,
+		"tank": 1.0 + m * strength * dmg_share, "juggernaut": 1.0 + m * strength * dmg_share,
+	}
+
+
 func _process(delta: float) -> void:
+	if phase == Phase.NIGHT and player != null and player.max_health > 0.0:
+		_night_min_hp = minf(_night_min_hp, player.health / player.max_health)
 	core_sys.tick(delta)
 	grid.update_chunks(player.global_position)
 	var cur = player.current_weapon()

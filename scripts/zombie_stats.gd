@@ -28,6 +28,10 @@ var blast_immune := false
 var block_mult := 1.0       # damage multiplier against blocks
 
 
+## Spawn-weight multipliers per special kind, set by main at the start of each night (smart horde).
+static var bias := {}
+
+
 static func roll(points_total: int, rng: RandomNumberGenerator, night := 0, force_variant := "") -> RefCounted:
 	var s: RefCounted = new()
 	var counts := {}
@@ -77,12 +81,14 @@ static func pick_variant(night: int, rng: RandomNumberGenerator) -> String:
 	for k in v.get("kinds", {}):                  # late kinds wait for their own start_night
 		if night >= int(v["kinds"][k].get("start_night", 0)):
 			kinds[k] = v["kinds"][k]
+	if bias.has("_off") and rng.randf() > 0.15:
+		return ""                                  # a struggling player mostly gets plain zombies
 	var total := 0.0
 	for k in kinds:
-		total += float(kinds[k].get("weight", 1))
+		total += float(kinds[k].get("weight", 1)) * float(bias.get(k, 1.0))
 	var at := rng.randf() * total
 	for k in kinds:
-		at -= float(kinds[k].get("weight", 1))
+		at -= float(kinds[k].get("weight", 1)) * float(bias.get(k, 1.0))
 		if at <= 0.0:
 			return k
 	return ""

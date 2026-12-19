@@ -22,6 +22,7 @@ extends Resource
 @export var laser_level := 1           # laser sight upgrade: aim guide is range x 0.2 x level
 @export var laser_max_level := 5
 
+var fixed := false                      # true: no upgrades at all, every stat is as written in weapons.json
 var upgrade_overrides := {}              # this gun's changes to the shared upgrade list (weapons.json)
 var levels := {}                       # upgrade id -> level bought for this gun
 var base := {}                         # the gun's stats before upgrades (filled by Config.make_weapon)

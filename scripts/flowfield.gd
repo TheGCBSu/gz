@@ -22,6 +22,7 @@ var grid: Node2D
 var _maps := {}                     # bucket -> Map
 var _version := 0                   # bumped whenever a block appears or breaks
 var natural_mult := 2.5
+var break_cap := 20.0
 var break_mult := 2.0                # impatience: chewing feels this many times longer than it is
 var _pc := Vector2i.ZERO            # the player's cell as of the last update
 var water_share := 0.5
@@ -51,7 +52,8 @@ class Map extends RefCounted:
 func _init(g: Node2D) -> void:
 	grid = g
 	natural_mult = Config.get_float("zombie.natural_damage_mult", 2.5)
-	break_mult = Config.get_float("zombie.break_cost_mult", 2.0)
+	break_mult = Config.get_float("zombie.break_cost_mult", 0.3)
+	break_cap = Config.get_float("zombie.break_cost_cap", 20.0)
 	water_share = Config.get_float("zombie.water_slow_share", 0.5)
 	g.blocks_changed.connect(func(): _version += 1)
 
@@ -149,7 +151,7 @@ func _enter_cost(c: Vector2i, bf: float) -> float:
 		var hp: float = grid.block_hp(c)
 		if grid.is_natural(c):
 			hp /= natural_mult
-		cost += hp * bf * break_mult
+		cost += minf(hp * bf * break_mult, break_cap)     # zombies are impatient: a block never feels worth more than this many steps
 	var sp := _speed(c)
 	if sp < 1.0:
 		cost /= 1.0 - (1.0 - sp) * water_share

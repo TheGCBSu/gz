@@ -335,6 +335,12 @@ func _build_guns() -> void:
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(grid)
 	var defs := Upgrades.defs_for(w)
+	if defs.is_empty():
+		var note := Label.new()
+		note.text = "This gun cannot be upgraded. Evolve it instead."
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_body.add_child(note)
 	for id in defs:
 		var lvl := Upgrades.level(w, id)
 		var mx := Upgrades.max_level(w, id)

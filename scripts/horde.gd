@@ -316,6 +316,13 @@ func free_spot(pos: Vector2) -> Vector2:
 ## Normally on a ring around the base; if that spot is too close to the player (who is
 ## running around out there) it is placed on a ring around the player instead.
 func _spawn_position() -> Vector2:
+	if core_placed and core_node != null:
+		# The core is out: the horde forms around it, wherever the player is, so leaving it behind buys no safety.
+		var r0 := Config.get_float("horde.core_spawn_radius", 620.0)
+		for attempt in 16:
+			var q := core_pos + Vector2.from_angle(_rng.randf() * TAU) * (r0 + _rng.randf() * 160.0)
+			if not grid.has_block(grid.world_to_cell(q)) and q.distance_to(player.global_position) >= Config.get_float("horde.core_spawn_min_player", 360.0) and not grid.is_permanent(grid.world_to_cell(q)):
+				return q
 	if grid.world != null and grid.world.kind == "caves":
 		var near := _walk_spawn()
 		if near != Vector2.INF:

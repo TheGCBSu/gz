@@ -6,15 +6,16 @@ var radius := 70.0
 var _t := 0.0
 
 
+## hurt_zombies: false for zombie explosions (zombies shrug off each other's blasts); a player explosion passes true.
 ## damage: dealt to zombies and the player. block_mult: extra for blocks.
 static func explode(parent: Node, pos: Vector2, radius: float, damage: float, block_mult: float,
-		grid: Node2D, player: Node2D, zombies: Array, from: Node) -> void:
+		grid: Node2D, player: Node2D, zombies: Array, from: Node, hurt_zombies := false) -> void:
 	var b: Node2D = load("res://scripts/blast.gd").new()
 	b.position = pos
 	b.radius = radius
 	parent.add_child(b)
 	for z in zombies.duplicate():
-		if z == from or not is_instance_valid(z) or z.stats.blast_immune:
+		if not hurt_zombies or z == from or not is_instance_valid(z) or z.stats.blast_immune:
 			continue
 		var d: float = z.global_position.distance_to(pos)
 		if d <= radius + z.stats.radius:

@@ -11,9 +11,10 @@
 		"veer_chance": 0.5,
 		"veer_degrees": 5.0,
 		"magazine": 12,
-		"reload_time": 1.3,
+		"reload_time": 0.5,
+		"fixed": true,
 		"bullet_radius": 4.0,
-		"pierce_bodies": 1.5,
+		"pierce_bodies": 1,
 		"knockback": 35,
 		"pose": "handgun",
 		"sound": "gun_pistol",
@@ -28,12 +29,12 @@
 		"range": 520,
 		"bullet_speed": 800,
 		"projectiles": 1,
-		"veer_chance": 0.6,
+		"veer_chance": 0.75,
 		"veer_degrees": 12.0,
 		"magazine": 30,
 		"reload_time": 1.8,
 		"bullet_radius": 2.0,
-		"pierce_bodies": 1.0,
+		"pierce_bodies": 2,
 		"knockback": 18,
 		"pose": "rifle",
 		"sound": "gun_rapid",
@@ -48,17 +49,20 @@
 		"range": 420,
 		"bullet_speed": 650,
 		"projectiles": 7,
-		"veer_chance": 0.3,
+		"veer_chance": 0.55,
 		"veer_degrees": 6.0,
 		"magazine": 6,
 		"reload_time": 2.2,
 		"bullet_radius": 3.0,
-		"pierce_bodies": 3.0,
+		"pierce_bodies": 3,
 		"knockback": 24,
 		"pose": "shotgun",
 		"sound": "gun_scatter",
 		"sound_db": 0,
 		"upgrade_overrides": {
+			"penetration": {
+				"max": 0
+			},
 			"firing": {
 				"mode": "target",
 				"targets": {
@@ -96,7 +100,7 @@
 		"magazine": 5,
 		"reload_time": 2.4,
 		"bullet_radius": 5.0,
-		"pierce_bodies": 10.0,
+		"pierce_bodies": 4,
 		"knockback": 90,
 		"headshot_bonus": 0.25,
 		"pose": "sniper",
@@ -104,6 +108,9 @@
 		"sound_db": 2,
 		"fan_degrees": 5.0,
 		"upgrade_overrides": {
+			"penetration": {
+				"max": 0
+			},
 			"firing": {
 				"mode": "target",
 				"targets": {

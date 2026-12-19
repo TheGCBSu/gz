@@ -150,7 +150,7 @@ func _spawn_corpse() -> void:
 	if not kind_pic:
 		mod = Color(base.lightened(0.15).r * 1.25, base.lightened(0.15).g * 1.25, base.lightened(0.15).b * 1.25, 1.0)
 	var blood := Color(0.55, 0.08, 0.06)
-	if stats.variant == "toxic":
+	if stats.variant == "toxic" or stats.variant == "gas":
 		blood = Color(0.45, 0.8, 0.15)
 	var pic_size: float = stats.radius * Config.get_float("zombie.sprite_scale", 3.6)
 	var Fx = load("res://scripts/fx.gd")
@@ -164,8 +164,6 @@ func _death_effect() -> void:
 	var d: Dictionary = Config.scaling("variants.kinds.%s" % stats.variant, {})
 	match stats.variant:
 		"exploder":
-			if _last_headshot:
-				return                      # a clean headshot defuses it
 			var zs: Array = host.zombies() if host.has_method("zombies") else []
 			Blast.explode(host, global_position, float(d.get("explosion_radius", 70.0)),
 					stats.damage * float(d.get("damage_mult", 2.0)), float(d.get("block_mult", 4.0)),
@@ -177,7 +175,22 @@ func _death_effect() -> void:
 			pool.life = float(d.get("seconds", 5.0))
 			pool.dps = stats.damage * float(d.get("dot_share", 0.25))
 			pool.slow = stats.slow * float(d.get("slow_share", 0.5))
+			pool.grid = grid
+			pool.block_dps = _corrode_dps()
 			host.add_child(pool)
+		"gas":
+			var cloud := Slime.new()
+			cloud.position = global_position
+			cloud.player = player
+			cloud.life = float(d.get("cloud_seconds", 6.0))
+			cloud.radius = float(d.get("cloud_radius", 80.0))
+			cloud.hp_share = float(d.get("hp_share_per_second", 0.04))
+			cloud.dps = 0.0
+			cloud.slow = 0.0
+			cloud.gas = true
+			cloud.grid = grid
+			cloud.block_dps = _corrode_dps()
+			host.add_child(cloud)
 
 
 func _physics_process(delta: float) -> void:
@@ -233,7 +246,7 @@ func _physics_process(delta: float) -> void:
 				var au3 := get_tree().get_first_node_in_group("audio")
 				if au3 != null and visible:
 					au3.block_hit(global_position, "metal")
-				core.hit(stats.damage * buff * stats.block_mult)
+				core.hit(stats.damage * buff * stats.block_mult * Config.get_float("zombie.core_damage_mult", 1.0))
 			return
 
 	# 2. Plan a short route. It sticks with that route until the route runs out,
@@ -290,11 +303,12 @@ func _physics_process(delta: float) -> void:
 			if _attack_cd <= 0.0:
 				_attack_cd = 1.0 / (stats.attack_speed * buff)
 				_lunge = 1.0
-				var dmg: float = stats.damage * buff * stats.block_mult
+				var dmg: float = stats.damage * buff * stats.block_mult * Config.get_float("zombie.block_damage_mult", 1.6)
 				if grid.is_natural(next):
 					dmg *= _natural_mult
 				var mat: String = grid.sound_material(next)
 				grid.damage_block(next, dmg)
+				_area_hit(next, dmg)
 				var au2 := get_tree().get_first_node_in_group("audio")
 				if au2 != null:
 					if grid.has_block(next):
@@ -338,6 +352,9 @@ func _pick_goal() -> void:
 		return
 	var dp := global_position.distance_to(player.global_position)
 	var dc := global_position.distance_to(h.core_pos)
+	if stats.block_mult > 1.0 and Config.get_bool("zombie.siege_core_first", true):
+		_goal_core = true                       # siege zombies go for the core before the player
+		return
 	_goal_core = dc < dp and dp > Config.get_float("zombie.core_player_far", 640.0)
 
 
@@ -347,6 +364,34 @@ func _goal_pos() -> Vector2:
 
 func _goal_field() -> RefCounted:
 	return get_parent().core_field if _goal_core else field
+
+
+## The swing reaches past the block it aims at: a strip 2 tiles long in front, 1 tile wide plus half a tile
+## either side. Blocks in it (other than the aimed one) take a share of the damage.
+func _area_hit(aimed: Vector2i, dmg: float) -> void:
+	var dir := (_center(aimed) - global_position).normalized()
+	if dir == Vector2.ZERO:
+		return
+	var length := Config.get_float("zombie.area_attack_length_tiles", 2.0) * TILE
+	var half := Config.get_float("zombie.area_attack_half_width_tiles", 1.0) * TILE
+	var share := Config.get_float("zombie.area_attack_share", 0.5)
+	var side := Vector2(-dir.y, dir.x)
+	var c0: Vector2i = grid.world_to_cell(global_position)
+	var n := int(ceil((length + half) / TILE)) + 1
+	for x in range(-n, n + 1):
+		for y in range(-n, n + 1):
+			var c: Vector2i = c0 + Vector2i(x, y)
+			if c == aimed or not grid.has_block(c) or grid.is_permanent(c):
+				continue
+			var rel := _center(c) - global_position
+			var fwd := rel.dot(dir)
+			if fwd < 0.0 or fwd > length + TILE * 0.5 or absf(rel.dot(side)) > half:
+				continue
+			grid.damage_block(c, dmg * share)
+
+
+func _corrode_dps() -> float:
+	return stats.damage * stats.attack_speed * Config.get_float("zombie.block_damage_mult", 1.6) * Config.get_float("zombie.corrode_share", 0.1)
 
 
 func _plan() -> void:
@@ -541,6 +586,8 @@ func _draw_variant_aura(r: float, fwd: Vector2) -> void:
 			draw_arc(Vector2.ZERO, r + 2.0, 0.0, TAU, 20, Color(1.0, 0.4, 0.1, 0.25 + 0.4 * f), 2.0)
 		"toxic":
 			draw_circle(Vector2.ZERO, r + 5.0, Color(0.5, 1.0, 0.2, 0.12 + 0.08 * pulse))
+		"gas":
+			draw_circle(Vector2.ZERO, r + 8.0, Color(0.75, 0.95, 0.2, 0.10 + 0.08 * pulse))
 
 
 ## A small marker so each special kind can be told apart at a glance.
@@ -571,6 +618,8 @@ func _draw_variant_mark(r: float, fwd: Vector2, head: Vector2) -> void:
 			var f := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.016)
 			draw_circle(head - fwd * r * 0.5, 2.5 + f * 2.0, Color(1.0, 0.8, 0.2, 0.7 + 0.3 * f))
 			draw_arc(Vector2.ZERO, r + 2.0, 0.0, TAU, 20, Color(1.0, 0.4, 0.1, 0.6), 2.0)
+		"gas":
+			draw_arc(Vector2.ZERO, r + 4.0, 0.0, TAU, 20, Color(0.8, 1.0, 0.3, 0.5), 2.0)
 		"toxic":
 			draw_circle(Vector2.ZERO, r + 5.0, Color(0.5, 1.0, 0.2, 0.18))
 			draw_circle(Vector2(r * 0.4, -r * 0.5), 2.2, Color(0.8, 1.0, 0.3))

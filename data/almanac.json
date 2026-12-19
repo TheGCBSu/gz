@@ -36,15 +36,20 @@
 			"hint": "Leaves a slime pool that hurts and slows you. Do not stand in it.",
 			"order": 6
 		},
+		"gas": {
+			"name": "Gas",
+			"hint": "Bursts into a toxic cloud that eats a share of your health, softened by armor. Step out of it.",
+			"order": 7
+		},
 		"armored": {
 			"name": "Armored",
 			"hint": "A riot shield soaks up weak bullets. Armor penetration helps.",
-			"order": 7
+			"order": 8
 		},
 		"juggernaut": {
 			"name": "Juggernaut",
 			"hint": "Shrugs off headshots, knockback and blasts, and charges when hurt.",
-			"order": 8
+			"order": 9
 		}
 	}
 }

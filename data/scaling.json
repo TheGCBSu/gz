@@ -16,11 +16,16 @@
 		"chance_max": 0.8,
 		"base": 10,
 		"per_tile": 1.2,
-		"max": 150
+		"max": 150,
+		"scrap_share": 0.3,
+		"scrap_base": 4,
+		"scrap_per_tile": 0.25,
+		"scrap_max": 40
 	},
 	"day": {
 		"seconds": 60,
-		"untimed_days": 1
+		"untimed_days": 0,
+		"first_day_seconds": 120
 	},
 	"fog": {
 		"strength": 0.72
@@ -31,7 +36,15 @@
 	"zombie": {
 		"free_points_per_night": 0,
 		"natural_damage_mult": 2.5,
-		"break_cost_mult": 2.0,
+		"break_cost_mult": 0.3,
+		"break_cost_cap": 20.0,
+		"block_damage_mult": 1.6,
+		"area_attack_share": 0.5,
+		"area_attack_length_tiles": 2.0,
+		"area_attack_half_width_tiles": 1.0,
+		"core_damage_mult": 1.0,
+		"corrode_share": 0.1,
+		"siege_core_first": true,
 		"water_slow_share": 0.5,
 		"armor_start_night": 10,
 		"armor_every_nights": 8,
@@ -44,6 +57,18 @@
 		"reward_multiplier": 1.5,
 		"vision_multiplier": 0.7,
 		"scrap_multiplier": 0.5
+	},
+	"smart_horde": {
+		"_help": "Content-aware spawning. From start_night on, special kinds are weighted by the build: many blocks -> exploders and demolishers; firing-speed upgrades -> armored; damage upgrades -> tanks and juggernauts. Strength starts at start_strength and grows per_night to 1 (max_boost x weight at full strength). If last night's lowest health share was under struggle_hp the strength is multiplied by struggle_factor (0 = nearly plain zombies).",
+		"enabled": true,
+		"start_night": 10,
+		"start_strength": 0.25,
+		"per_night": 0.03,
+		"max_boost": 4.0,
+		"many_blocks": 150,
+		"many_levels": 12,
+		"struggle_hp": 0.3,
+		"struggle_factor": 0.0
 	},
 	"variants": {
 		"start_night": 10,
@@ -86,7 +111,7 @@
 			"demolisher": {
 				"weight": 2,
 				"block_mult": 2.0,
-				"reward_mult": 2,
+				"reward_mult": 4,
 				"color": [
 					0.9,
 					0.55,
@@ -97,7 +122,7 @@
 				"weight": 2,
 				"explosion_radius": 70,
 				"damage_mult": 2.0,
-				"block_mult": 4.0,
+				"block_mult": 8.0,
 				"reward_mult": 3,
 				"color": [
 					0.9,
@@ -115,6 +140,20 @@
 					0.5,
 					0.9,
 					0.2
+				]
+			},
+			"gas": {
+				"weight": 2,
+				"health_mult": 2.0,
+				"radius_add": 2,
+				"cloud_radius": 80,
+				"cloud_seconds": 6.0,
+				"hp_share_per_second": 0.04,
+				"reward_mult": 4,
+				"color": [
+					0.55,
+					0.75,
+					0.25
 				]
 			},
 			"armored": {

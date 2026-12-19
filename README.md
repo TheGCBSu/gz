@@ -300,3 +300,20 @@ is what the stat screen will feed; for now only the `Y` debug key changes it.
 - New block: Junk Fence ($5, no scrap, 20 hp, see-through barricade, shows as "Junk" in the palette; `short` key in blocks.json sets the palette name). tools/make_junk.py.
 - Sprites: sprinter drawn slightly larger; marine body gets chest rig pouches, strap and helmet camo bands (tools/make_variants.py, tools/make_marines.py).
 - Money piles are drawn as a wooden crate with a gold coin on the lid (_draw_crate in money_piles.gd takes a crate colour and icon, so other loot kinds can reuse it).
+
+### Build 10 (Dec 20)
+- Penetration = zombies a bullet can hit: pistol 1, rapid 2, scatter 3 and sniper 4 (the last two cannot upgrade it, but still show it). Max 3 for upgradable guns.
+- Headshots: double damage, ignore armour, no instakill and no longer defuse exploders. Only the middle pellet has the full chance, the others half.
+- Upgrade menu shows accuracy (1 - stray chance), not the stray chance.
+- Pathing: a block never costs a zombie more than 20 steps (`zombie.break_cost_cap`), so they chew through barricades instead of long detours.
+- Loot crates: never respawn, stay visible but locked at night, new scrap crate. Demolishing natural blocks is free and gives no scrap.
+- Zombies: block damage x1.6, swing hits a strip 2 tiles long in front (half damage to the other blocks), siege zombies go for the core first, core takes 0.6x from zombie hits, exploder block damage x8, new Gas zombie (cloud eats % max health, armour softens it), toxic pools and clouds corrode blocks at 1/10 of zombie damage.
+- Smart horde (`smart_horde` in scaling.json): from night 10 spawn weights follow the build (many blocks, firing speed, damage) and drop to plain zombies after a night where health fell under 30%.
+- Pistol is a fixed gun (`"fixed": true` in weapons.json): no upgrades, reload 0.5 s, its point is to evolve. Any gun can be marked fixed.
+- With the core out, the horde spawns in a ring around the core (`horde.core_spawn_radius`), not around the player.
+
+### Build 11 (Dec 20)
+- Day 1 is timed too (`day.first_day_seconds` 120, then 60), so it can't be used to max everything.
+- Core damage from zombies back to x1.0.
+- Zombie explosions no longer hurt or shove zombies (`Blast.explode(..., hurt_zombies)`; player explosions will pass true).
+- Rapid penetration tops out at 3 (one upgrade). Projectile count can no longer be upgraded (the stat is still shown). Rapid strays more (0.75), scatter strays more (0.55).

@@ -197,11 +197,11 @@
 			"growth": 1.4
 		},
 		"count": {
-			"label": "Projectile count",
+			"label": "Projectiles",
 			"stat": "projectile_count",
 			"mode": "add",
 			"step": 1,
-			"max": 3,
+			"max": 0,
 			"cost": 80,
 			"growth": 2.0
 		},
@@ -249,9 +249,9 @@
 		"penetration": {
 			"label": "Penetration",
 			"stat": "pierce_bodies",
-			"mode": "mul",
-			"step": 0.8,
-			"max": 5,
+			"mode": "add",
+			"step": 1,
+			"max": 1,
 			"cost": 40,
 			"growth": 1.7
 		},

@@ -345,6 +345,7 @@ static func make_weapon(id: String) -> WeaponData:
 	w.laser_level = int(d.get("laser_level", 1))
 	w.laser_max_level = int(d.get("laser_max_level", 5))
 	w.upgrade_overrides = d.get("upgrade_overrides", {})
+	w.fixed = bool(d.get("fixed", false))
 	w.base = load("res://scripts/upgrades.gd").snapshot(w)
 	w.color = Color.html(str(d.get("color", "#ffe680")))
 	return w

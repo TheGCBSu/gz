@@ -16,6 +16,8 @@ static func ids() -> Array:
 ## The upgrade list for one gun: the shared list with that gun's "upgrade_overrides" laid over it
 ## (weapons.json), so e.g. the sniper can have a longer firing-speed ladder than the rapid.
 static func defs_for(w: Resource) -> Dictionary:
+	if w != null and w.fixed:
+		return {}                    # fixed guns (the pistol) have no upgrades
 	var out: Dictionary = Config_defs().duplicate(true)
 	var ov: Dictionary = w.upgrade_overrides if w != null else {}
 	for id in ov:
@@ -131,12 +133,19 @@ static func preview(w: Resource, id: String) -> String:
 ## The gun's real value for this upgrade right now (never "8 -> 8").
 static func current_text(w: Resource, id: String) -> String:
 	var stat: String = defs_for(w).get(id, {}).get("stat", "")
+	if stat == "":
+		return ""
 	return _fmt(w.get(stat), stat)
 
 
 static func _fmt(v: Variant, stat := "") -> String:
-	if stat == "armor_pierce" or stat == "veer_chance":
+	if stat == "veer_chance":
+		return "%d%%" % roundi((1.0 - float(v)) * 100.0)      # shown as accuracy, not as the chance to stray
+	if stat == "armor_pierce":
 		return "%d%%" % roundi(float(v) * 100.0)
+	if stat == "pierce_bodies":
+		var n := maxi(1, roundi(float(v)))
+		return "%d zombie%s" % [n, "" if n == 1 else "s"]
 	if typeof(v) == TYPE_INT:
 		return str(v)
 	return "%.2f" % float(v) if absf(float(v)) < 10.0 else "%.1f" % float(v)

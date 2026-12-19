@@ -1,9 +1,8 @@
 extends Area2D
 ## A single projectile. It only collides with zombies, so it flies over player-built
 ## walls. A zombie hit deals damage and shoves the zombie back. After the first
-## hit it keeps flying for `pierce` pixels (the gun's penetration, in zombie
-## bodies) and hits everything in that stretch. A headshot kills outright and does
-## not use up any penetration.
+## hit it keeps flying until it has hit `hits` zombies (the gun's penetration).
+## A headshot does double damage and ignores armour.
 ## The node it is added to must sit at the world origin.
 
 var _dir := Vector2.RIGHT
@@ -15,8 +14,7 @@ var shot_id := 0             # bullets of one trigger pull share it
 var _color := Color.WHITE
 var _radius := 3.0
 var _travelled := 0.0
-var _pierce_px := 0.0          # extra flight allowed after the first normal hit
-var _pierce_left := -1.0       # < 0: no normal hit yet
+var _hits_left := 1            # zombies this bullet can still hit (the gun's penetration)
 var _knockback := 0.0
 var _headshot := 0.0           # chance per bullet per zombie
 var _veer := 0.0               # radians the heading turns by over the whole range (0 = flies straight)
@@ -25,9 +23,9 @@ var _grid: Node = null
 
 
 func setup(pos: Vector2, dir: Vector2, speed: float, range_px: float, damage: float, color: Color,
-		pierce_px := 0.0, radius := 3.0, knockback := 0.0, headshot := 0.0) -> void:
+		hits := 1, radius := 3.0, knockback := 0.0, headshot := 0.0) -> void:
 	_radius = radius
-	_pierce_px = pierce_px
+	_hits_left = maxi(1, hits)
 	_knockback = knockback
 	_headshot = headshot
 	position = pos
@@ -65,11 +63,6 @@ func _physics_process(delta: float) -> void:
 	if _grid != null and _grid.blocks_shots_at(position):
 		queue_free()          # rocks, trees, scrap and ruined walls stop shots
 		return
-	if _pierce_left >= 0.0:
-		_pierce_left -= step
-		if _pierce_left <= 0.0:
-			queue_free()
-			return
 	if _travelled >= _range:
 		queue_free()
 
@@ -82,14 +75,12 @@ func _on_body_entered(body: Node) -> void:
 		return
 	_hit.append(body)
 	if _headshot > 0.0 and not (body.has_method("headshot_immune") and body.headshot_immune()) and randf() < _headshot:
-		body.hit(1.0e9, _dir, _knockback, true)
-		return                     # a headshot costs the bullet nothing
-	body.hit(_damage, _dir, _knockback, false, armor_pierce, shot_id)
-	if _pierce_px > 0.0:
-		if _pierce_left < 0.0:
-			_pierce_left = _pierce_px
-		return
-	queue_free()
+		body.hit(_damage * 2.0, _dir, _knockback, true)     # double damage, ignores armour
+	else:
+		body.hit(_damage, _dir, _knockback, false, armor_pierce, shot_id)
+	_hits_left -= 1
+	if _hits_left <= 0:
+		queue_free()
 
 
 func _draw() -> void:

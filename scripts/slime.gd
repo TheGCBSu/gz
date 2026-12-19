@@ -7,6 +7,11 @@ var dps := 2.0          # 25% of the zombie's damage per second; two ticks a sec
 var slow := 0.05        # half of the zombie's slow-on-hit
 var life := 5.0
 var player: Node2D
+var grid: Node2D = null
+var gas := false            # toxic gas: hurts by a share of max health per second instead of fixed damage
+var hp_share := 0.04
+var block_dps := 0.0        # damage per second to blocks (a tenth of a zombie's own)
+var _corrode := 0.0
 var _t := 0.0
 var _tick := 0.0
 var _lobes := PackedFloat32Array()     # radius factor at each of 20 angles: a ragged splat
@@ -52,8 +57,30 @@ func _process(delta: float) -> void:
 		return
 	if player != null and not player.is_dead() and _covers(player.global_position):
 		# Stepping in poisons you for 5 s: the same tick damage and slow as standing in it.
-		player.apply_toxic(dps * 0.5, slow, 5.0)
+		if gas:
+			var tick: float = load("res://scripts/armor.gd").reduce(player.max_health * hp_share * 0.5, player.armor)     # armour softens it
+			player.apply_toxic(tick, 0.0, 1.0)
+		else:
+			player.apply_toxic(dps * 0.5, slow, 5.0)
+	_corrode += delta
+	if grid != null and _corrode >= 1.0:
+		_corrode = 0.0
+		_corrode_blocks()
 	queue_redraw()
+
+
+## Pools and clouds eat blocks slowly: a tenth of a zombie's usual damage per second.
+func _corrode_blocks() -> void:
+	var base := block_dps
+	if base <= 0.0:
+		return
+	var n := int(ceil(radius / 32.0)) + 1
+	var c0: Vector2i = grid.world_to_cell(global_position)
+	for x in range(-n, n + 1):
+		for y in range(-n, n + 1):
+			var c: Vector2i = c0 + Vector2i(x, y)
+			if grid.has_block(c) and not grid.is_permanent(c) and _covers((Vector2(c) + Vector2(0.5, 0.5)) * 32.0):
+				grid.damage_block(c, base)
 
 
 func _draw() -> void:

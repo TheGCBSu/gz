@@ -312,6 +312,7 @@ func _shoot(w: WeaponData) -> void:
 	_cooldown = 1.0 / (w.fire_rate * clampf(trigger_factor, 0.05, 1.0))
 	ammo[current] -= 1
 	_shot_counter += 1
+	var hs_chance := minf(1.0, headshot_chance + w.headshot_bonus + w.laser_level * float(Config.progression("laser_headshot_per_level", 0.05)))
 	for i in w.projectile_count:
 		var angle := _facing.angle()
 		if w.fan_degrees > 0.0 and i > 0:       # fan: shot 0 is the middle, the rest alternate right/left outward
@@ -321,8 +322,8 @@ func _shoot(w: WeaponData) -> void:
 			angle += deg_to_rad(side * w.fan_degrees * float(rank) / float(maxi(1, steps)))
 		var b := BulletScript.new()
 		b.setup(global_position + muzzle_offset(w), Vector2.from_angle(angle),
-				w.bullet_speed, w.bullet_range, w.damage, w.color, w.pierce_bodies * Config.get_float("zombie.radius", 10.0) * 2.0,
-				w.bullet_radius, w.knockback, minf(1.0, headshot_chance + w.headshot_bonus + w.laser_level * float(Config.progression("laser_headshot_per_level", 0.05))))
+				w.bullet_speed, w.bullet_range, w.damage, w.color, int(round(w.pierce_bodies)),
+				w.bullet_radius, w.knockback, hs_chance * (1.0 if i == 0 else 0.5))     # only the middle pellet gets the full chance
 		b.armor_pierce = w.armor_pierce
 		if randf() < w.veer_chance:                  # a stray bullet drifts off the line the gun was aimed along
 			b.set_veer(deg_to_rad(w.veer_degrees) * randf_range(-1.0, 1.0))

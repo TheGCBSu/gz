@@ -176,6 +176,7 @@ static func set_map(mode: String, seed_in: int) -> void:
 
 ## Tests and mods can force a map without touching the saved setting.
 static var force_map := ""
+static var resume := {}            # a loaded run save the next main scene should pick up (set by the menu's Continue)
 
 
 static func sound_on() -> bool:

@@ -30,6 +30,7 @@ const ShopScript = preload("res://scripts/shop_panel.gd")
 const DebugOverlayScript = preload("res://scripts/debug_overlay.gd")
 const HintsScript = preload("res://scripts/hints.gd")
 const AlmanacScript = preload("res://scripts/almanac.gd")
+const RunSave = preload("res://scripts/run_save.gd")
 const ZombieStatsScript = preload("res://scripts/zombie_stats.gd")
 const MoneyPilesScript = preload("res://scripts/money_piles.gd")
 const ModToolsScript = preload("res://scripts/mod_tools.gd")
@@ -87,6 +88,7 @@ var _scrap_chip: Control
 var minimap: Control
 var money_label: Label
 var scrap_label: Label
+var _world_mode := ""         # map mode of this run (saved so a resumed run gets the same map)
 var _retried_day := -1       # the night that already used its one ad retry
 var retry_button: Button
 var retry_hint: Label
@@ -144,7 +146,104 @@ func _ready() -> void:
 	_build_ui()
 	player.body_texture_name = Session.player_sprite()
 	_apply_stats()
+	if not SessionScript.resume.is_empty() and not sandbox:
+		_apply_save(SessionScript.resume)
+		SessionScript.resume = {}
 	_start_day()
+
+
+# ---------------------------------------------------------------- auto-save
+
+## The run as it stands, for the dawn auto-save.
+func _collect_save() -> Dictionary:
+	var ws := []
+	for w in player.weapons:
+		ws.append(null if w == null else {"id": w.id, "levels": w.levels.duplicate(), "laser": w.laser_level})
+	var blocks := []
+	var snap: Dictionary = grid.snapshot()
+	for c in snap:
+		var e: Array = [c.x, c.y, snap[c]]
+		if hardcore:
+			e.append(grid._hp.get(c, -1.0))
+		blocks.append(e)
+	var broken := []
+	for c in grid._broken:
+		broken.append([c.x, c.y])
+	var taken := []
+	for r in piles._taken:
+		taken.append([r.x, r.y])
+	var core: Dictionary = core_sys.snapshot()
+	return {
+		"day": day, "money": money, "scrap": scrap, "medkits": medkits, "hardcore": hardcore,
+		"stat_points": stat_points, "stat_levels": stat_levels.duplicate(), "zombie_points": zombie_points,
+		"gun_levels_bought": gun_levels_bought, "mode": _world_mode, "seed": world.seed_value,
+		"weapons": ws, "current": player.current, "gun_slots": hotbar._gun_slots.duplicate(),
+		"blocks": blocks, "broken": broken, "taken": taken,
+		"core": {"placed": core.get("placed", false), "x": core.get("cell", Vector2i.ZERO).x if core.get("placed", false) else 0,
+			"y": core.get("cell", Vector2i.ZERO).y if core.get("placed", false) else 0, "hp": core.get("hp", 0.0)},
+		"player": [player.global_position.x, player.global_position.y],
+	}
+
+
+func _apply_save(d: Dictionary) -> void:
+	day = int(d.get("day", 1))
+	money = int(d.get("money", 0))
+	scrap = int(d.get("scrap", 0))
+	medkits = clampi(int(d.get("medkits", 0)), 0, MEDKIT_MAX)
+	_refresh_medkit_button()
+	hardcore = bool(d.get("hardcore", false))
+	stat_points = int(d.get("stat_points", 0))
+	for k in d.get("stat_levels", {}):
+		if stat_levels.has(k):
+			stat_levels[k] = int(d["stat_levels"][k])
+	zombie_points = int(d.get("zombie_points", 0))
+	gun_levels_bought = int(d.get("gun_levels_bought", 0))
+	_apply_stats()
+	var list: Array = []
+	for e in d.get("weapons", []):
+		if e == null or not Config.data("weapons.json").has(str(e.get("id", ""))):
+			list.append(null)
+			continue
+		var w := Config.make_weapon(str(e["id"]))
+		for k in e.get("levels", {}):
+			w.levels[k] = int(e["levels"][k])
+		Upgrades.apply(w)
+		w.laser_level = clampi(int(e.get("laser", w.laser_level)), 1, w.laser_max_level)
+		list.append(w)
+	if list.is_empty() or list.all(func(x): return x == null):
+		list = _starting_weapons()
+	player.set_weapons(list)
+	player.switch_weapon(clampi(int(d.get("current", 0)), 0, list.size() - 1))
+	hotbar.reset_guns()
+	for i in mini(4, d.get("gun_slots", []).size()):
+		hotbar._gun_slots[i] = int(d["gun_slots"][i])
+	hotbar.set_weapons(player.weapons, player.current)
+	for e in d.get("blocks", []):
+		var c := Vector2i(int(e[0]), int(e[1]))
+		if grid.place_block(c, str(e[2])) and e.size() > 3 and float(e[3]) > 0.0:
+			grid._hp[c] = float(e[3])
+	for e in d.get("broken", []):
+		var c := Vector2i(int(e[0]), int(e[1]))
+		grid._broken[c] = true
+		if grid.is_natural(c):
+			grid.remove_natural(c)
+	grid.update_chunks(Vector2.ZERO, true)
+	for e in d.get("taken", []):
+		piles._taken[Vector2i(int(e[0]), int(e[1]))] = true
+	var cs: Dictionary = d.get("core", {})
+	if cs.get("placed", false):
+		core_sys.restore({"placed": true, "cell": Vector2i(int(cs["x"]), int(cs["y"])), "hp": float(cs.get("hp", 600.0))})
+	var p: Array = d.get("player", [0.0, 0.0])
+	player.global_position = Vector2(float(p[0]), float(p[1]))
+	_unstick_player()
+	_show_toast("Run resumed: day %d" % day)
+
+
+## Written at every dawn (and at the start of a run). Sandbox is never saved.
+func _autosave() -> void:
+	if sandbox or phase == Phase.DEAD:
+		return
+	RunSave.write(_collect_save())
 
 
 # ---------------------------------------------------------------- world
@@ -812,6 +911,7 @@ func _start_day() -> void:
 		horde.endless = true
 	_fade_tint(NIGHT_TINT if world.kind == "caves" else DAY_TINT, 9.0 if from_night else 1.0, from_night)   # sunrise is slow and eased
 	_refresh_hud()
+	_autosave()
 
 
 func _start_night() -> void:
@@ -905,6 +1005,7 @@ func _on_player_died() -> void:
 
 func _end_run(text: String) -> void:
 	phase = Phase.DEAD
+	RunSave.clear()                        # the run is over (a retry will save again at its dawn)
 	core_sys.respawn_t = 0.0
 	core_sys.refresh_ui()
 	horde.process_mode = Node.PROCESS_MODE_DISABLED   # zombies freeze
@@ -952,6 +1053,10 @@ func _make_world() -> void:
 	var sd := SessionScript.map_seed()
 	if sd == 0:
 		sd = randi_range(1, 2000000000)
+	if not SessionScript.resume.is_empty():
+		mode = str(SessionScript.resume.get("mode", mode))        # a resumed run keeps its own map
+		sd = int(SessionScript.resume.get("seed", sd))
+	_world_mode = mode
 	world = WorldScript.new(mode, sd)
 	grid.world = world
 	ground.world = world

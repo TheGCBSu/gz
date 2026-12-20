@@ -328,3 +328,7 @@ is what the stat screen will feed; for now only the `Y` debug key changes it.
 - Tesla: damage 9, penetration 4 (max 10), magazine 12, reload 1.8 s; its arcs ignore half of a zombie's armour; no headshots, no armour-pierce upgrade. Explosive damage 30.
 - Shop: the evolve buttons show each gun's picture.
 - Swap menu: the four bar slots are shown at the top (what is in them now). Tap a slot then tap an item, or hold an item for a moment and drag it onto a slot. Moving the finger before the hold still scrolls the list.
+
+### Build 14 (Dec 20)
+- **Auto-save at dawn** (`scripts/run_save.gd`, file `user://run_save.json`). Saved at the start of every day (and at the start of a new run): day, money, scrap, medkits, stat points and levels, every gun with its upgrades (and which are on the bar), placed blocks (with damage in hardcore), the core, cleared obstacles, taken crates, the map and seed. The menu shows **Continue (Day N)**; resuming starts that day over. **New run** asks for a second tap because it erases the save. Dying deletes the save (a successful ad retry saves again). Sandbox is never saved.
+- Tesla: fire rate 3.0, magazine 20.

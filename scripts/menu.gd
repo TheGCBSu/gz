@@ -1,4 +1,5 @@
 extends Control
+const RunSave = preload("res://scripts/run_save.gd")
 const TouchScroll = preload("res://scripts/touch_scroll.gd")
 ## Main menu: Play, Mod mode, Quit.
 
@@ -47,7 +48,23 @@ func _ready() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
 
-	_button(col, "Play", func(): _start(false))
+	var save_text: String = RunSave.summary()
+	if save_text != "":
+		_button(col, "Continue  (%s)" % save_text, func():
+			Session.resume = RunSave.read()
+			_start(false))
+	var play := Button.new()
+	play.text = "Play" if save_text == "" else "New run"
+	play.custom_minimum_size = Vector2(0, 56)
+	play.focus_mode = Control.FOCUS_NONE
+	play.pressed.connect(func():
+		if save_text != "" and play.text == "New run":
+			play.text = "Tap again: this erases your saved run"
+			return
+		RunSave.clear()
+		Session.resume = {}
+		_start(false))
+	col.add_child(play)
 	var hc := CheckButton.new()
 	hc.text = "Hardcore  (blocks never come back)"
 	hc.button_pressed = Session.hardcore()

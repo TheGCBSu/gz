@@ -48,8 +48,12 @@ func _pile(r: Vector2i) -> Variant:
 		if Vector2(c).length() > float(w.clear_radius) + 2.0 and w.natural_at(c) == "" and not w.is_water(c):
 			var tiles := Vector2(c).length()
 			var v: float = (float(cfg.get("base", 10)) + tiles * float(cfg.get("per_tile", 1.2))) * (0.7 + 0.6 * w.hash01(r, 94))
-			var scrap_crate: bool = w.hash01(r, 95) < float(cfg.get("scrap_share", 0.3))
-			if scrap_crate:
+			var roll: float = w.hash01(r, 95)
+			var medkit_share := float(cfg.get("medkit_share", 0.18))
+			var scrap_crate: bool = roll >= medkit_share and roll < medkit_share + float(cfg.get("scrap_share", 0.3))
+			if roll < medkit_share:
+				out = {"cell": c, "kind": "medkit", "value": 1}
+			elif scrap_crate:
 				v = (float(cfg.get("scrap_base", 4)) + tiles * float(cfg.get("scrap_per_tile", 0.25))) * (0.7 + 0.6 * w.hash01(r, 94))
 				out = {"cell": c, "kind": "scrap", "value": clampi(int(round(v)), 3, int(cfg.get("scrap_max", 40)))}
 			else:
@@ -66,6 +70,13 @@ func _open() -> bool:
 	return _active() and main.phase == main.Phase.DAY
 
 
+## Can this crate be taken right now? Gold and scrap only by day; medkits any time, unless you hold the maximum.
+func _can_take(pile: Dictionary) -> bool:
+	if pile.get("kind", "gold") == "medkit":
+		return _active() and main.medkits < main.MEDKIT_MAX
+	return _open()
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if not _active():
@@ -79,7 +90,7 @@ func _process(delta: float) -> void:
 		if pile == null or _taken.has(r):
 			continue
 		var at := (Vector2(pile.cell) + Vector2(0.5, 0.5)) * TILE
-		if _open() and at.distance_to(p) <= PICK and not main.player.is_dead():
+		if _can_take(pile) and at.distance_to(p) <= PICK and not main.player.is_dead():
 			_take(r, pile, at)
 	queue_redraw()
 
@@ -108,9 +119,14 @@ func _near_regions(p: Vector2) -> Array:
 
 
 func _take(r: Vector2i, pile: Dictionary, at: Vector2) -> void:
+	var kind: String = pile.get("kind", "gold")
+	if kind == "medkit" and not main.add_medkit():
+		return
 	_taken[r] = true
-	var scrap_crate: bool = pile.get("kind", "gold") == "scrap"
-	if scrap_crate:
+	var scrap_crate: bool = kind == "scrap"
+	if kind == "medkit":
+		pass
+	elif scrap_crate:
 		main.scrap += int(pile.value)
 	else:
 		main.money += int(pile.value)
@@ -119,7 +135,7 @@ func _take(r: Vector2i, pile: Dictionary, at: Vector2) -> void:
 	if au != null:
 		au.play("coin_pickup", at)
 	var l := Label.new()
-	l.text = ("+%d scrap" % int(pile.value)) if scrap_crate else "+$%d" % int(pile.value)
+	l.text = "+1 medkit" if kind == "medkit" else (("+%d scrap" % int(pile.value)) if scrap_crate else "+$%d" % int(pile.value))
 	l.add_theme_font_size_override("font_size", 22)
 	l.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0) if scrap_crate else Color(1.0, 0.85, 0.3))
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -148,24 +164,25 @@ func _draw() -> void:
 			continue
 		var big := float(pile.value) >= 60.0
 		var pulse := 0.5 + 0.5 * sin(_t * 3.0 + float(r.x * 7 + r.y * 3))
-		var scrap_crate: bool = pile.get("kind", "gold") == "scrap"
-		var locked := not _open()
+		var kind: String = pile.get("kind", "gold")
+		var scrap_crate: bool = kind == "scrap"
+		var locked := not _can_take(pile)
 		if locked:
 			pulse = 0.0
 			a *= 0.55
-		var glow := Color(0.7, 0.8, 1.0, 0.16 * a) if scrap_crate else Color(1.0, 0.85, 0.3, 0.16 * a)
+		var glow := Color(1.0, 0.4, 0.4, 0.16 * a) if kind == "medkit" else (Color(0.7, 0.8, 1.0, 0.16 * a) if scrap_crate else Color(1.0, 0.85, 0.3, 0.16 * a))
 		if not locked:
 			draw_circle(at, 20.0 + 4.0 * pulse, glow)
-		var wood := Color(0.36, 0.40, 0.46) if scrap_crate else Color(0.55, 0.36, 0.18)
+		var wood := Color(0.78, 0.16, 0.16) if kind == "medkit" else (Color(0.36, 0.40, 0.46) if scrap_crate else Color(0.55, 0.36, 0.18))
 		if locked:
 			wood = wood.darkened(0.35)
-		_draw_crate(at, 13.0 if big else 10.5, a, pulse, wood, Icons.scrap() if scrap_crate else null)
+		_draw_crate(at, 13.0 if big else 10.5, a, pulse, wood, Icons.scrap() if scrap_crate else null, kind == "medkit")
 		if locked:
 			draw_arc(at, 17.0, 0.0, TAU, 20, Color(1, 1, 1, 0.25 * a), 1.5)
 
 
 ## A wooden crate with a gold coin on its lid. Other loot kinds can get their own crate colour and icon here.
-func _draw_crate(at: Vector2, h: float, a: float, pulse: float, wood := Color(0.55, 0.36, 0.18), icon: Texture2D = null) -> void:
+func _draw_crate(at: Vector2, h: float, a: float, pulse: float, wood := Color(0.55, 0.36, 0.18), icon: Texture2D = null, cross := false) -> void:
 	var box := Rect2(at - Vector2(h, h * 0.85), Vector2(h * 2.0, h * 1.7))
 	draw_rect(Rect2(box.position + Vector2(2, 3), box.size), Color(0, 0, 0, 0.35 * a))                  # shadow
 	draw_rect(box, Color(wood.r, wood.g, wood.b, a))
@@ -177,6 +194,11 @@ func _draw_crate(at: Vector2, h: float, a: float, pulse: float, wood := Color(0.
 	for cx in [box.position.x + 3.0, box.end.x - 3.0]:                                                   # metal corner straps
 		draw_line(Vector2(cx, box.position.y + 1), Vector2(cx, box.end.y - 1), Color(0.62, 0.64, 0.68, a), 3.0)
 	draw_line(box.position + Vector2(2, 2), Vector2(box.end.x - 2, box.position.y + 2), Color(wood.r * 1.3, wood.g * 1.3, wood.b * 1.3, a), 1.5)
+	if cross:                                                                                            # white medical cross on the lid
+		var cc := at + Vector2(0, -1.0)
+		draw_rect(Rect2(cc - Vector2(h * 0.7, h * 0.22), Vector2(h * 1.4, h * 0.44)), Color(1, 1, 1, a))
+		draw_rect(Rect2(cc - Vector2(h * 0.22, h * 0.7), Vector2(h * 0.44, h * 1.4)), Color(1, 1, 1, a))
+		return
 	var tex := icon if icon != null else _coin
 	var isz := h * 1.25
 	var ic := at + Vector2(0, -h * 0.15 - 2.0 * pulse)                                                   # the icon hovers a little

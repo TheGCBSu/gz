@@ -10,6 +10,7 @@ const TapScript = preload("res://scripts/tap.gd")
 const THRESHOLD := 12.0
 const _OWN_DRAG := ["Slider", "LineEdit", "TextEdit", "SpinBox", "ItemList", "ScrollBar"]
 
+static var suspended := false     # true while something else is dragging (the hotbar palette)
 var sc: ScrollContainer
 var _down := false
 var _dragging := false
@@ -28,7 +29,7 @@ static func attach(container: ScrollContainer) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if sc == null or not sc.is_visible_in_tree():
+	if sc == null or not sc.is_visible_in_tree() or suspended:
 		_down = false
 		return
 	if TapScript.pressed(event):

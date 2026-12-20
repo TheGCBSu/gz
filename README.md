@@ -317,3 +317,14 @@ is what the stat screen will feed; for now only the `Y` debug key changes it.
 - Core damage from zombies back to x1.0.
 - Zombie explosions no longer hurt or shove zombies (`Blast.explode(..., hurt_zombies)`; player explosions will pass true).
 - Rapid penetration tops out at 3 (one upgrade). Projectile count can no longer be upgraded (the stat is still shown). Rapid strays more (0.75), scatter strays more (0.55).
+
+### Build 12 (Dec 20)
+- **Tesla** gun (evolve $220): hits one zombie, then arcs to the nearest zombies within 130 px, up to its penetration (2, max 4) in zombies in all. Fire rate like scatter. `effect: "tesla"` in weapons.json.
+- **Explosive** gun (evolve $240): the bullet explodes on the first thing it touches; the blast (70 px) hits the closest zombies up to its penetration (4, max 10): the explosion eats the penetration. Slow fire like the sniper. `effect: "explosive"`. No projectile-count upgrade on either. Both draw their pictures from sprites/explosive.png and sprites/tesla.png.
+- **Medkits**: a red crate with a white cross (18% of crates). Carry up to 3 (button above reload, shows the count); 0.4 s cast with no shooting, heals 25% of max health; not used at full health. Medkit crates can be taken at night; with 3 carried they stay dimmed and locked. `medkit` in scaling.json.
+
+### Build 13 (Dec 20)
+- Knockback: only pistol (35), scatter (12, reduced) and the explosive gun (40, scales with its Knockback upgrade, still capped at 2 tiles) shove zombies. Rapid, sniper and Tesla have none and no knockback upgrade.
+- Tesla: damage 9, penetration 4 (max 10), magazine 12, reload 1.8 s; its arcs ignore half of a zombie's armour; no headshots, no armour-pierce upgrade. Explosive damage 30.
+- Shop: the evolve buttons show each gun's picture.
+- Swap menu: the four bar slots are shown at the top (what is in them now). Tap a slot then tap an item, or hold an item for a moment and drag it onto a slot. Moving the finger before the hold still scrolls the list.

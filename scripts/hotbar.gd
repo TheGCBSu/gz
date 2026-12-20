@@ -56,6 +56,11 @@ var _palette_body: VBoxContainer
 var _palette_head: VBoxContainer       # title and the slot chooser (always visible)
 var _palette_list: VBoxContainer       # what scrolls
 var _palette_scroll: ScrollContainer
+var _items: Array = []                 # palette entries: {btn, kind ("block"/"gun"), id}
+var _tiles: Array[Button] = []         # the bar shown at the top of the palette (drop targets)
+var _drag := {}                        # {item, from, t, active}
+var _ghost: Control
+const DRAG_HOLD := 0.22                # seconds a finger rests on an item before it can be dragged
 
 
 func _ready() -> void:
@@ -149,6 +154,7 @@ func reset_guns() -> void:
 
 
 func _process(delta: float) -> void:
+	_drag_tick(delta)
 	if _hold_slot < 0:
 		return
 	_hold_t += delta
@@ -396,21 +402,25 @@ func _open_palette() -> void:
 
 
 func close_palette() -> void:
+	_end_drag()
 	if popup_layer != null:
 		popup_layer.visible = false
 
 
 func _fill_palette() -> void:
 	var keep := _palette_scroll.scroll_vertical
+	_items.clear()
+	_tiles.clear()
 	for box in [_palette_head, _palette_list]:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
 	var title := Label.new()
-	title.text = ("Blocks" if _mode == "blocks" else "Guns") + ":  tap one to put it in the chosen slot"
-	title.add_theme_font_size_override("font_size", 22)
-	_palette_head.add_child(title)
+	title.text = ("Blocks" if _mode == "blocks" else "Guns") + ":  tap a slot, then tap an item  (or hold an item and drag it onto a slot)"
+	title.add_theme_font_size_override("font_size", 18)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_palette_head.add_child(_slot_chooser())
+	_palette_head.add_child(title)
 	if _mode == "blocks":
 		_fill_blocks()
 	else:
@@ -424,23 +434,40 @@ func _next_slot() -> void:
 	_fill_palette()
 
 
-## "Put into slot: 1 2 3 4": which slot the next tap fills.
+## The bar as it is now, at the top of the palette: tap a slot to choose it, or drop a dragged item on it.
 func _slot_chooser() -> Control:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	var l := Label.new()
-	l.text = "Put into slot"
-	h.add_child(l)
+	h.add_theme_constant_override("separation", 8)
 	for i in SLOTS:
 		var b := Button.new()
 		b.toggle_mode = true
-		b.text = str(i + 1)
-		b.custom_minimum_size = Vector2(56, 44)
+		b.custom_minimum_size = Vector2(0, 84)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_constant_override("icon_max_width", 38)
+		b.expand_icon = true
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.clip_text = true
+		var label := "-"
+		if _mode == "blocks":
+			var id: String = _block_slots[i]
+			var d: Dictionary = _block_defs[id]
+			b.icon = Config.load_sprite("block_%s.png" % id, true)
+			label = str(d.get("short", "")) if str(d.get("short", "")) != "" else str(d.get("material", id)).capitalize()
+		else:
+			var gi: int = _gun_slots[i]
+			var w = _weapons[gi] if gi >= 0 and gi < _weapons.size() else null
+			if w != null:
+				b.icon = Config.load_sprite(w.sprite)
+				label = w.display_name
+		b.text = "%d  %s" % [i + 1, label]
 		b.set_pressed_no_signal(i == _target_slot)
 		b.add_theme_stylebox_override("pressed", _selected_style)
 		b.pressed.connect(func(): _target_slot = i; _fill_palette())
 		h.add_child(b)
+		_tiles.append(b)
 	return h
 
 
@@ -472,15 +499,24 @@ func _fill_blocks() -> void:
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.text = "%s\n%s" % [(str(d.get("short", "")) if str(d.get("short", "")) != "" else str(d.get("material", id)).capitalize()), _price(d)]
 			b.pressed.connect(func(): _assign_block(id))
+			_items.append({"btn": b, "kind": "block", "id": id})
 			row.add_child(b)
 
 
-func _assign_block(id: String) -> void:
+func _assign_block(id: String, advance := true) -> void:
 	clear_selection()
 	_block_slots[_target_slot] = id
 	Session.set_hotbar_blocks(_block_slots)
 	_sync()
-	_next_slot()
+	_after_assign(advance)
+
+
+## After a tap the chooser moves on to the next slot; after a drop it stays and the bar just redraws.
+func _after_assign(advance: bool) -> void:
+	if advance:
+		_next_slot()
+	else:
+		_fill_palette()
 
 
 func _fill_guns() -> void:
@@ -507,6 +543,7 @@ func _fill_guns() -> void:
 			var on := _gun_slots.find(i)
 			b.text = w.display_name + ("\nslot %d" % (on + 1) if on >= 0 else "")
 			b.pressed.connect(func(): _assign_gun(i))
+			_items.append({"btn": b, "kind": "gun", "id": i})
 		g.add_child(b)
 	if not _night:
 		var buy := Button.new()
@@ -524,7 +561,7 @@ func _fill_guns() -> void:
 
 
 ## Puts inventory gun `i` into the chosen slot; if it is already on another slot the two swap.
-func _assign_gun(i: int) -> void:
+func _assign_gun(i: int, advance := true) -> void:
 	var other := _gun_slots.find(i)
 	var old: int = _gun_slots[_target_slot]
 	if other >= 0 and other != _target_slot:
@@ -532,4 +569,90 @@ func _assign_gun(i: int) -> void:
 	_gun_slots[_target_slot] = i
 	_sync()
 	weapon_selected.emit(i)
-	_next_slot()
+	_after_assign(advance)
+
+
+# ------------------------------------------------------------ dragging
+
+func _item_at(p: Vector2) -> Variant:
+	if not _palette_scroll.get_global_rect().has_point(p):
+		return null
+	for it in _items:
+		var b: Button = it["btn"]
+		if is_instance_valid(b) and not b.disabled and b.is_visible_in_tree() and b.get_global_rect().has_point(p):
+			return it
+	return null
+
+
+func _tile_at(p: Vector2) -> int:
+	for i in _tiles.size():
+		if is_instance_valid(_tiles[i]) and _tiles[i].get_global_rect().has_point(p):
+			return i
+	return -1
+
+
+func _input(event: InputEvent) -> void:
+	if popup_layer == null or not popup_layer.visible:
+		return
+	if TapScript.pressed(event):
+		var it = _item_at(event.position)
+		_drag = {} if it == null else {"item": it, "from": event.position, "t": 0.0, "active": false}
+	elif TapScript.moved(event) and not _drag.is_empty():
+		if _drag["active"]:
+			_ghost.position = event.position - _ghost.size * 0.5
+			var hover := _tile_at(event.position)
+			for i in _tiles.size():
+				_tiles[i].modulate = Color(1.3, 1.3, 0.8) if i == hover else Color.WHITE
+			get_viewport().set_input_as_handled()
+		elif event.position.distance_to(_drag["from"]) > 14.0:
+			_drag = {}                                     # it moved before the hold: that is a scroll
+	elif TapScript.released(event) and not _drag.is_empty():
+		if _drag["active"]:
+			var slot := _tile_at(event.position)
+			var it: Dictionary = _drag["item"]
+			_end_drag()
+			var b: Button = it["btn"]
+			if is_instance_valid(b):
+				b.disabled = true                           # cancels the press so the tap does not also fire
+				b.disabled = false
+			if slot >= 0:
+				_target_slot = slot
+				if it["kind"] == "block":
+					_assign_block(str(it["id"]), false)
+				else:
+					_assign_gun(int(it["id"]), false)
+			get_viewport().set_input_as_handled()
+		else:
+			_drag = {}
+
+
+func _drag_tick(delta: float) -> void:
+	if _drag.is_empty() or _drag["active"]:
+		return
+	_drag["t"] += delta
+	if _drag["t"] >= DRAG_HOLD:
+		_drag["active"] = true
+		TouchScroll.suspended = true
+		var it: Dictionary = _drag["item"]
+		var b: Button = it["btn"]
+		_ghost = TextureRect.new()
+		_ghost.texture = b.icon
+		_ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_ghost.custom_minimum_size = Vector2(64, 64)
+		_ghost.size = Vector2(64, 64)
+		_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ghost.modulate = Color(1, 1, 1, 0.85)
+		popup_layer.add_child(_ghost)
+		_ghost.position = _drag["from"] - _ghost.size * 0.5
+
+
+func _end_drag() -> void:
+	TouchScroll.suspended = false
+	if _ghost != null:
+		_ghost.queue_free()
+		_ghost = null
+	for t in _tiles:
+		if is_instance_valid(t):
+			t.modulate = Color.WHITE
+	_drag = {}

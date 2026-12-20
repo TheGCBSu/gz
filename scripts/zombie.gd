@@ -73,6 +73,7 @@ func setup(s: RefCounted, g: Node2D, p: Node2D) -> void:
 
 
 func _ready() -> void:
+	add_to_group("zombie")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 4              # layer 3: zombies
 	collision_mask = 1 | 16          # walls and gates only: the player still blocks nothing for them, they stop on their own when in reach (and the player collides with them)

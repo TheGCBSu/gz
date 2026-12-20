@@ -18,6 +18,9 @@ var _hits_left := 1            # zombies this bullet can still hit (the gun's pe
 var _knockback := 0.0
 var _headshot := 0.0           # chance per bullet per zombie
 var _veer := 0.0               # radians the heading turns by over the whole range (0 = flies straight)
+var effect := ""               # "", "explosive" or "tesla" (see weapon_data.gd)
+var blast_radius := 70.0
+var chain_range := 130.0
 var _hit: Array = []
 var _grid: Node = null
 
@@ -61,6 +64,8 @@ func _physics_process(delta: float) -> void:
 	position += _dir * step
 	_travelled += step
 	if _grid != null and _grid.blocks_shots_at(position):
+		if effect == "explosive":
+			_explode()
 		queue_free()          # rocks, trees, scrap and ruined walls stop shots
 		return
 	if _travelled >= _range:
@@ -74,6 +79,15 @@ func _on_body_entered(body: Node) -> void:
 	if _hit.has(body):
 		return
 	_hit.append(body)
+	if effect == "explosive":
+		_explode()
+		queue_free()
+		return
+	if effect == "tesla":
+		body.hit(_damage, _dir, 0.0, false, TESLA_ARMOR_IGNORE, shot_id)
+		_chain(body)
+		queue_free()
+		return
 	if _headshot > 0.0 and not (body.has_method("headshot_immune") and body.headshot_immune()) and randf() < _headshot:
 		body.hit(_damage * 2.0, _dir, _knockback, true)     # double damage, ignores armour
 	else:
@@ -81,6 +95,60 @@ func _on_body_entered(body: Node) -> void:
 	_hits_left -= 1
 	if _hits_left <= 0:
 		queue_free()
+
+
+const TESLA_ARMOR_IGNORE := 0.5      # electricity skips half of a zombie's armour
+const ArcFx = preload("res://scripts/arc_fx.gd")
+const BlastScript = preload("res://scripts/blast.gd")
+
+
+## Explosive round: goes off on the first thing it touches. The blast hits the closest zombies in its
+## radius, but only as many as the gun's penetration allows (the explosion eats the penetration).
+func _explode() -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	var vis: Node2D = BlastScript.new()
+	vis.position = position
+	vis.radius = blast_radius
+	host.add_child(vis)
+	var near: Array = []
+	for z in get_tree().get_nodes_in_group("zombie"):
+		if is_instance_valid(z) and not z.is_queued_for_deletion() and not z.stats.blast_immune:
+			var d: float = z.global_position.distance_to(position)
+			if d <= blast_radius + z.stats.radius:
+				near.append([d, z])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(near.size(), _hits_left):
+		var z = near[i][1]
+		var away: Vector2 = (z.global_position - position).normalized() if near[i][0] > 1.0 else _dir
+		z.hit(_damage, away, _knockback, false, armor_pierce, shot_id)
+
+
+## Tesla round: hits one zombie, then arcs on to the nearest zombie not yet hit, again and again, up to
+## the gun's penetration in zombies in all.
+func _chain(first: Node) -> void:
+	var host := get_parent()
+	var cur: Node2D = first
+	var zs: Array = get_tree().get_nodes_in_group("zombie")
+	for i in _hits_left - 1:
+		var best: Node2D = null
+		var best_d := chain_range
+		for z in zs:
+			if not is_instance_valid(z) or z.is_queued_for_deletion() or _hit.has(z):
+				continue
+			var d: float = z.global_position.distance_to(cur.global_position)
+			if d < best_d:
+				best_d = d
+				best = z
+		if best == null:
+			break
+		_hit.append(best)
+		var arc: Node2D = ArcFx.new()
+		arc.setup(cur.global_position, best.global_position)
+		host.add_child(arc)
+		best.hit(_damage, (best.global_position - cur.global_position).normalized(), 0.0, false, TESLA_ARMOR_IGNORE, shot_id)
+		cur = best
 
 
 func _draw() -> void:

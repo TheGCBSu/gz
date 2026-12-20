@@ -28,6 +28,8 @@ var ammo: Array[int] = []
 var current := 0
 
 var _cooldown := 0.0
+var cast_left := 0.0               # a medkit being used: no shooting until it finishes
+var _cast_heal := 0.0
 var _reload_left := 0.0
 var _facing := Vector2.RIGHT
 var _toxic_left := 0.0
@@ -192,6 +194,16 @@ func apply_toxic(dmg: float, slow_pct: float, seconds: float) -> void:
 	apply_slow(slow_pct, 0.6)
 
 
+## Starts a medkit: after `seconds` of casting (no shooting meanwhile) you heal `share` of your max health.
+## False when it cannot be used now (dead, already casting, or at full health).
+func use_medkit(share: float, seconds: float) -> bool:
+	if is_dead() or cast_left > 0.0 or health >= max_health:
+		return false
+	cast_left = seconds
+	_cast_heal = max_health * share
+	return true
+
+
 func is_poisoned() -> bool:
 	return _toxic_left > 0.0
 
@@ -261,6 +273,13 @@ func _physics_process(delta: float) -> void:
 		_facing = move_input.normalized()
 
 	_cooldown = maxf(0.0, _cooldown - delta)
+	if cast_left > 0.0:
+		cast_left -= delta
+		if cast_left <= 0.0:
+			cast_left = 0.0
+			health = minf(max_health, health + _cast_heal)
+			_cast_heal = 0.0
+			health_changed.emit()
 	_swap_t = minf(1.0, _swap_t + delta / 0.22)
 	var w: WeaponData = current_weapon()
 	if w != null:
@@ -272,7 +291,7 @@ func _physics_process(delta: float) -> void:
 				ammo_changed.emit()
 		elif ammo[current] <= 0:
 			start_reload()                       # auto reload on empty
-		elif aim_input.length() > 0.3 and _cooldown <= 0.0:
+		elif aim_input.length() > 0.3 and _cooldown <= 0.0 and cast_left <= 0.0:
 			_shoot(w)
 	if show_aim and w != null:
 		_aim_len = w.bullet_range * 0.2 * clampf(w.laser_level, 1, w.laser_max_level)
@@ -325,6 +344,9 @@ func _shoot(w: WeaponData) -> void:
 				w.bullet_speed, w.bullet_range, w.damage, w.color, int(round(w.pierce_bodies)),
 				w.bullet_radius, w.knockback, hs_chance * (1.0 if i == 0 else 0.5))     # only the middle pellet gets the full chance
 		b.armor_pierce = w.armor_pierce
+		b.effect = w.effect
+		b.blast_radius = w.blast_radius
+		b.chain_range = w.chain_range
 		if randf() < w.veer_chance:                  # a stray bullet drifts off the line the gun was aimed along
 			b.set_veer(deg_to_rad(w.veer_degrees) * randf_range(-1.0, 1.0))
 		b.shot_id = _shot_counter

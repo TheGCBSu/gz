@@ -157,7 +157,9 @@
 	"evolutions": {
 		"rapid": 120,
 		"scatter": 120,
-		"sniper": 180
+		"sniper": 180,
+		"explosive": 240,
+		"tesla": 220
 	},
 	"upgrades": {
 		"damage": {

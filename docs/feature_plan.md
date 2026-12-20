@@ -245,3 +245,6 @@ Penetration/headshot rework, accuracy text, pathing cost cap, loot crates (no re
 ## Next guns (planned, not built)
 - **Explosive gun**: AoE damage; penetration cap 10 and the explosion eats penetration; the bullet explodes on the first thing it hits; slow fire rate like the sniper; range like rapid. No projectile-count upgrade. Player explosions pass `hurt_zombies = true` to `Blast.explode` (zombie blasts no longer hurt or shove zombies).
 - **Chain-lightning gun (name needed)**: the bullet hits 1 zombie, then electric damage jumps to nearby zombies, at most its own penetration stat (like rapid, max 4); fire rate like scatter; auto-targeting means the penetration is always used. No projectile-count upgrade.
+
+## Built Dec 20 (build 12)
+Tesla and Explosive guns (see "Next guns" above, now built), medkit crates and the medkit button.

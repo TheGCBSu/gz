@@ -9,6 +9,10 @@
 		"max_count": 150,
 		"max_alive": 150
 	},
+	"medkit": {
+		"heal_share": 0.25,
+		"cast_seconds": 0.4
+	},
 	"piles": {
 		"_help": "Money piles lying in the open (day only). One region of 12x12 cells holds at most one pile; chance = chance_near + chance_per_region * distance in regions from the start, capped at chance_max. Value = (base + per_tile * tiles from the start) x 0.7-1.3, to the nearest 5, 10..max.",
 		"chance_near": 0.45,
@@ -20,7 +24,8 @@
 		"scrap_share": 0.3,
 		"scrap_base": 4,
 		"scrap_per_tile": 0.25,
-		"scrap_max": 40
+		"scrap_max": 40,
+		"medkit_share": 0.18
 	},
 	"day": {
 		"seconds": 60,

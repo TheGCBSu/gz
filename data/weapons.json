@@ -35,10 +35,15 @@
 		"reload_time": 1.8,
 		"bullet_radius": 2.0,
 		"pierce_bodies": 2,
-		"knockback": 18,
+		"knockback": 0,
 		"pose": "rifle",
 		"sound": "gun_rapid",
-		"sound_db": -6
+		"sound_db": -6,
+		"upgrade_overrides": {
+			"knockback": {
+				"max": 0
+			}
+		}
 	},
 	"scatter": {
 		"name": "Scatter",
@@ -55,7 +60,7 @@
 		"reload_time": 2.2,
 		"bullet_radius": 3.0,
 		"pierce_bodies": 3,
-		"knockback": 24,
+		"knockback": 12,
 		"pose": "shotgun",
 		"sound": "gun_scatter",
 		"sound_db": 0,
@@ -101,7 +106,7 @@
 		"reload_time": 2.4,
 		"bullet_radius": 5.0,
 		"pierce_bodies": 4,
-		"knockback": 90,
+		"knockback": 0,
 		"headshot_bonus": 0.25,
 		"pose": "sniper",
 		"sound": "gun_sniper",
@@ -130,6 +135,69 @@
 					220,
 					290
 				]
+			},
+			"knockback": {
+				"max": 0
+			}
+		}
+	},
+	"explosive": {
+		"name": "Explosive",
+		"sprite": "explosive.png",
+		"color": "#ff9a3c",
+		"damage": 30,
+		"fire_rate": 0.8,
+		"range": 520,
+		"bullet_speed": 650,
+		"projectiles": 1,
+		"veer_chance": 0.2,
+		"veer_degrees": 3.0,
+		"magazine": 4,
+		"reload_time": 2.4,
+		"bullet_radius": 5.0,
+		"pierce_bodies": 4,
+		"knockback": 40,
+		"effect": "explosive",
+		"blast_radius": 70,
+		"pose": "shotgun",
+		"sound": "gun_sniper",
+		"sound_db": 0,
+		"upgrade_overrides": {
+			"penetration": {
+				"max": 6
+			}
+		}
+	},
+	"tesla": {
+		"name": "Tesla",
+		"sprite": "tesla.png",
+		"color": "#7fc4ff",
+		"damage": 9,
+		"fire_rate": 3.0,
+		"range": 480,
+		"bullet_speed": 900,
+		"projectiles": 1,
+		"veer_chance": 0.2,
+		"veer_degrees": 2.0,
+		"magazine": 20,
+		"reload_time": 1.8,
+		"bullet_radius": 3.0,
+		"pierce_bodies": 4,
+		"knockback": 0,
+		"effect": "tesla",
+		"chain_range": 130,
+		"pose": "rifle",
+		"sound": "gun_rapid",
+		"sound_db": -2,
+		"upgrade_overrides": {
+			"penetration": {
+				"max": 6
+			},
+			"knockback": {
+				"max": 0
+			},
+			"armor_pen": {
+				"max": 0
 			}
 		}
 	}

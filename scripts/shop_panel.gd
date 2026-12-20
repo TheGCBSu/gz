@@ -312,12 +312,23 @@ func _build_guns() -> void:
 	_sub.text = "Upgrades for this gun only. Hold another gun on the bar to open it."
 	if w.id == base_gun:
 		var evo: Dictionary = Config.progression("evolutions", {})
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		var evo_title := Label.new()
+		evo_title.text = "Evolve this pistol into:"
+		evo_title.add_theme_font_size_override("font_size", 20)
+		_body.add_child(evo_title)
+		var row := GridContainer.new()
+		row.columns = 2
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_theme_constant_override("h_separation", 10)
+		row.add_theme_constant_override("v_separation", 10)
 		for to in evo:
 			var raw: Dictionary = Config.data("weapons.json").get(to, {})
 			var b := Button.new()
-			b.text = "Evolve into %s   $%d" % [raw.get("name", to), int(evo[to])]
+			b.text = "%s   $%d" % [raw.get("name", to), int(evo[to])]
+			b.icon = Config.load_sprite(str(raw.get("sprite", "")))
+			b.expand_icon = true
+			b.add_theme_constant_override("icon_max_width", 64)
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.custom_minimum_size = Vector2(0, 58)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.focus_mode = Control.FOCUS_NONE

@@ -22,6 +22,9 @@ extends Resource
 @export var laser_level := 1           # laser sight upgrade: aim guide is range x 0.2 x level
 @export var laser_max_level := 5
 
+var effect := ""                        # "" plain bullet, "explosive" (blast on first contact), "tesla" (arcs to nearby zombies)
+var blast_radius := 70.0                # explosive: radius of the blast, px
+var chain_range := 130.0                # tesla: how far an arc can jump, px
 var fixed := false                      # true: no upgrades at all, every stat is as written in weapons.json
 var upgrade_overrides := {}              # this gun's changes to the shared upgrade list (weapons.json)
 var levels := {}                       # upgrade id -> level bought for this gun

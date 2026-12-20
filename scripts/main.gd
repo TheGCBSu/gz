@@ -73,6 +73,9 @@ var hud: Label
 var toast: Label
 var phase_button: Button
 var reload_button: Button
+var medkit_button: Button
+var medkits := 0                 # carried (max MEDKIT_MAX)
+const MEDKIT_MAX := 3
 var death_panel: PanelContainer
 var death_dim: ColorRect
 var ground: Node2D
@@ -307,6 +310,23 @@ func _build_ui() -> void:
 	root.add_child(reload_button)
 	_place(reload_button, 1.0, 1.0, 1.0, 1.0, -222, -420, -122, -320)     # a 100 px circle above the aim wheel, outside its touch zone
 
+	medkit_button = Button.new()
+	medkit_button.focus_mode = Control.FOCUS_NONE
+	medkit_button.add_theme_font_size_override("font_size", 26)
+	medkit_button.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
+	medkit_button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.3))
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var msb := StyleBoxFlat.new()
+		msb.set_corner_radius_all(60)
+		msb.bg_color = Color(0.7, 0.1, 0.1, 0.35 if st == "pressed" else 0.14)
+		msb.border_color = Color(1, 0.5, 0.5, 0.45)
+		msb.set_border_width_all(3)
+		medkit_button.add_theme_stylebox_override(st, msb)
+	medkit_button.pressed.connect(use_medkit)
+	root.add_child(medkit_button)
+	_place(medkit_button, 1.0, 1.0, 1.0, 1.0, -222, -540, -122, -440)      # above the reload button
+	_refresh_medkit_button()
+
 	pause_button = Button.new()
 	pause_button.text = "II"
 	pause_button.focus_mode = Control.FOCUS_NONE
@@ -341,7 +361,7 @@ func _build_ui() -> void:
 	mod_editor = ModEditorScript.new()
 	root.add_child(mod_editor)
 	mod_editor.build(self)
-	controls.blockers = [hotbar, hotbar.popup_layer, portrait_box, phase_button, reload_button, pause_button,
+	controls.blockers = [hotbar, hotbar.popup_layer, portrait_box, phase_button, reload_button, medkit_button, pause_button,
 			death_dim, shop, pause_dim, mod_editor, core_sys.tile, core_sys.place_button]
 	if sandbox:
 		mod_tools = ModToolsScript.new()
@@ -374,6 +394,7 @@ func _build_ui() -> void:
 	root.add_child(hud_layout)
 	hud_layout.controls = controls
 	hud_layout.register("reload", reload_button)
+	hud_layout.register("medkit", medkit_button)
 	hud_layout.register("phase", phase_button)
 	hud_layout.register("pause", pause_button)
 	hud_layout.register("hotbar", hotbar)
@@ -549,6 +570,31 @@ func _build_pause_panel(root: Control) -> void:
 	quit.pressed.connect(go_to_menu)
 	box.add_child(quit)
 	pause_dim.hide()
+
+
+## Medkits: found in crates, carried up to MEDKIT_MAX, used with the button (0.4 s cast, heals 25%).
+func add_medkit() -> bool:
+	if medkits >= MEDKIT_MAX:
+		return false
+	medkits += 1
+	_refresh_medkit_button()
+	return true
+
+
+func use_medkit() -> void:
+	if medkits <= 0 or player == null:
+		return
+	if player.use_medkit(float(Config.scaling("medkit.heal_share", 0.25)), float(Config.scaling("medkit.cast_seconds", 0.4))):
+		medkits -= 1
+		_refresh_medkit_button()
+		_float_text(player.global_position + Vector2(0, -26), "+25%", Color(0.5, 1.0, 0.5))
+
+
+func _refresh_medkit_button() -> void:
+	if medkit_button == null:
+		return
+	medkit_button.text = "+%d" % medkits
+	medkit_button.disabled = medkits <= 0
 
 
 func _open_layout_editor() -> void:
@@ -922,6 +968,8 @@ func _make_world() -> void:
 
 func _on_new_run_pressed() -> void:
 	_retried_day = -1
+	medkits = 0
+	_refresh_medkit_button()
 	_reset_battlefield()
 	core_sys.restore({"placed": false})
 	grid.clear()
